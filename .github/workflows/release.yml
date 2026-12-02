@@ -56,7 +56,7 @@ jobs:
           load: true
           tags: ${{ steps.nome.outputs.img }}:${{ github.sha }}
       - name: Trivy (vulnerabilidades críticas)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: ${{ steps.nome.outputs.img }}:${{ github.sha }}
           severity: CRITICAL

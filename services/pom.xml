@@ -40,6 +40,8 @@
     <zxing.version>3.5.3</zxing.version>
     <jacoco.version>0.8.12</jacoco.version>
     <pitest.version>1.17.3</pitest.version>
+    <!-- Docker Engine 29 (runners do GitHub) exige API >= 1.40: Testcontainers 1.21.4 -->
+    <testcontainers.version>1.21.4</testcontainers.version>
     <!-- Meta do enunciado: >= 70% de cobertura de linhas no pacote de domínio -->
     <coverage.domain.minimum>0.70</coverage.domain.minimum>
     <!-- Pacotes de domínio sujeitos ao gate (sobrescrito por módulo quando necessário) -->
