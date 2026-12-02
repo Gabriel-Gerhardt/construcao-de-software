@@ -149,7 +149,7 @@ A linha de uso de IA cumpre o processo do Pacote 1: o agente gera, o humano veri
 |---|---|---|---|
 | Branches `main` e `develop` | Sim (Pacote 1) | Só `main` | `develop` existe no GitHub e recebeu o checkpoint do Pacote 3 pelo PR #3 (`feature/pacote-3-checkpoint` → `develop`) |
 | PR obrigatório, 1 aprovação, CI verde | Sim (Pacote 1) | Não verificado | **Não verificado**. Indício de que a proteção de `main` não está ativa: o commit `443f7de` ("Projeto completo etapa 1") entrou em `main` direto, sem PR |
-| Workflows de CI | Sim (documento 4) | Não existiam | `ci.yml` e `release.yml` versionados (documento 4, seção 4.3.2); execução no GitHub ainda não registrada |
+| Workflows de CI | Sim (documento 4) | Não existiam | `ci.yml` e `release.yml` versionados (documento 4, seção 4.3.2); executados no GitHub: verdes na `develop` (PR #3); na `main`, falhas de integração e do Trivy na primeira execução, corrigidas em 02/12/2026 |
 | Tags de baseline | Sim | Nenhuma tag | **Nenhuma tag** no remoto (`git ls-remote --tags origin`, 02/12/2026) |
 | Fluxo de PR para documentos | Sim | Em uso (PR #1 e #2) | Em uso no Pacote 3 (PR #3) |
 

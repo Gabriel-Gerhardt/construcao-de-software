@@ -2,7 +2,7 @@
 
 > Versão 2.0 · 02/12/2026 · Grupo 9 · Atualizado no Pacote 4 (versão 1.0 de 04/11/2026 preservada em `pacote-2/`).
 > Rótulos: **[Enunciado]** · **[Decisão do grupo, Pacote 1]** · **[Decisão do grupo, Pacote 2]** (escolha nova, aprovada pelo grupo em 04/11/2026 com os ADRs) · **[Proposta para revisão do grupo]** (detalhe ainda não revisado pelo grupo).
-> **Estado real em 02/12/2026 (Pacote 4):** o repositório tem o código dos nove serviços, a SPA, o `docker-compose.yml` e os workflows `.github/workflows/ci.yml` e `release.yml`. Os comandos marcados como **executado** foram rodados localmente nesta data (evidências em `pacote-4/03-verificacao-entrega.md`). Os workflows do GitHub Actions **ainda não tinham execução registrada** no GitHub quando este documento foi escrito: só rodam depois do push/PR.
+> **Estado real em 02/12/2026 (Pacote 4):** o repositório tem o código dos nove serviços, a SPA, o `docker-compose.yml` e os workflows `.github/workflows/ci.yml` e `release.yml`. Os comandos marcados como **executado** foram rodados localmente nesta data (evidências em `pacote-4/03-verificacao-entrega.md`). Os workflows do GitHub Actions já rodaram no GitHub: verdes na `develop` (PR #3); na `main`, a primeira execução no GitHub em 02/12/2026 (push em `main`, [run 46934299199](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299199)): lint, front-end, testes unitários com o *gate* de cobertura e build das imagens passaram; os testes de integração falharam pela versão do Testcontainers, corrigida depois. O `release.yml` teve a primeira execução em 02/12/2026 ([run 46934299129](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299129)) falhou ao resolver a tag do Trivy, corrigida depois.
 
 ## 4.1 Exigência e escopo
 
@@ -139,7 +139,7 @@ O `docker-compose.yml` é o ambiente de desenvolvimento e de demonstração **[E
 | Etapa | Quando | Onde | Estado |
 |---|---|---|---|
 | Build de imagem | Todo PR e push em `develop` (job `imagens`) | Runner do GitHub, sem publicar | Versionado; build local executado em 02/12/2026 |
-| Publicação | Merge em `main` (`release.yml`) | GHCR, tags `<sha>` e `latest` (RNF40) | Versionado; sem execução registrada no GitHub |
+| Publicação | Merge em `main` (`release.yml`) | GHCR, tags `<sha>` e `latest` (RNF40) | Versionado; a primeira execução em 02/12/2026 ([run 46934299129](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299129)) falhou ao resolver a tag do Trivy, corrigida depois |
 | Implantação | Manual: `docker compose up -d --build --wait` | Máquina de um integrante ou laboratório | Executado localmente em 02/12/2026 |
 
 **Sem implantação em nuvem** **[Decisão do grupo, Pacote 1 (P07)]**: a Visão define execução local/acadêmica. O fórum da disciplina sobre e-mails para a AWS Academy (26/10/2026) não muda sozinho o escopo desta entrega; se o professor pedir implantação na AWS, o grupo registrará um novo ADR.
@@ -150,7 +150,7 @@ O `docker-compose.yml` é o ambiente de desenvolvimento e de demonstração **[E
 |---|---|---|---|
 | Projeto Maven multi-módulo (`services/pom.xml`) | Não iniciado | 9 módulos: `platform-commons`, `payment-simulator`, `inventory-service`, `checkout-service`, `ticket-service`, `iam-service`, `telemetry-service`, `realtime-service`, `api-gateway` | US32 |
 | `docker-compose.yml` | Não iniciado | 20 contêineres; subida completa e smoke ponta a ponta executados | US32 |
-| `.github/workflows/ci.yml` e `release.yml` | Não iniciado | Versionados; os mesmos comandos de cada job foram executados localmente | US33 |
+| `.github/workflows/ci.yml` e `release.yml` | Não iniciado | Versionados; executados no GitHub (verdes na `develop`; na `main`, falhas de integração e do Trivy corrigidas em 02/12/2026) e localmente | US33 |
 | Branch `develop` e proteção | Não existia | `develop` existe no GitHub (PR #3); proteção de branch não verificada por este documento | US33 |
 | Testes de carga (k6) | Não iniciado | `load-tests/disputa-assento.js` e `load-tests/catalogo-rampa.js` executados localmente | RNF33 |
 

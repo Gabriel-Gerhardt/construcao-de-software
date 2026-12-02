@@ -44,6 +44,9 @@ Problemas encontrados pelos próprios testes durante a verificação final, e as
 | Formatação fora do padrão | `mvn spotless:check` | `mvn spotless:apply` (só formatação), depois Spotless e Checkstyle sem violações |
 | Limites do rate limit não configuráveis pelo Compose | Teste de carga | Variáveis `LIMITE_*` repassadas ao `api-gateway` e documentadas no `.env.example` |
 | Arquivo gerado `tsconfig.tsbuildinfo` sem `.gitignore` | `git status` | `*.tsbuildinfo` no `.gitignore` |
+| No macOS, os bancos dos serviços não eram criados e o Compose não subia: `01-bancos.sh: bad interpreter: Permission denied` | Segunda verificação, em macOS, a partir de um clone novo (no Windows o *bind mount* aparece como executável e esconde o defeito) | `infra/postgres/01-bancos.sh` e `infra/kafka/criar-topicos.sh` versionados como executáveis (modo `100755`) |
+| Job `backend-integration` da CI falhou no GitHub: "client version 1.32 is too old" | Primeira execução do `ci.yml` no push para `main` | `testcontainers.version` fixado em 1.21.4 no `services/pom.xml` (mesma correção do Pacote 3, commit `b820e33`, que não estava nesta linha) |
+| `release.yml` falhou: "unable to find version `0.28.0`" | Primeira execução do `release.yml` | `aquasecurity/trivy-action@v0.28.0` (as tags da action têm o prefixo `v`) |
 
 Também foram adicionados nesta data:
 

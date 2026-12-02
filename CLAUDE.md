@@ -50,7 +50,7 @@ Preserve `pacote-1/` e `pacote-2/` como entregues. Não alegue execução de tes
 - [x] Cinco módulos e quatro perfis implementados; os requisitos de domínio acima têm evidência (`pacote-4/03-verificacao-entrega.md`, seção 3.4).
 - [x] `mvn verify` com o *gate* de cobertura de domínio ≥ 70%; Spotless, Checkstyle e ESLint limpos.
 - [x] Testes de integração com Testcontainers reais; Compose completo e smoke ponta a ponta executados.
-- [ ] CI executada no GitHub (workflows versionados, ainda sem execução registrada).
+- [ ] CI verde no GitHub na `main` (executada; integração e Trivy corrigidos em 02/12/2026, falta a execução verde).
 - [ ] Integração com `develop`, proteção de branch e tags (decisão do grupo).
 
 ## Critérios de verificação do Pacote 2

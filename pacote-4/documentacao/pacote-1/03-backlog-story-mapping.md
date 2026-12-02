@@ -316,7 +316,7 @@ Classificação feita critério a critério contra o código. **Atendida**: todo
 | US29 Validar QR na entrada | Atendida | `ValidarIngresso`, tela Portaria | `EmissaoEValidacaoIT` (LIBERADO, depois JA_UTILIZADO, depois 403; QR adulterado resulta em INVALIDO) | - |
 | US30 Consultar ingresso | Atendida | `/operador/ingressos?codigo=` | Smoke | - |
 | US32 Ambiente em docker-compose | Atendida | `docker-compose.yml` com 20 contêineres | Subida completa e smoke em 02/12/2026 | - |
-| US33 Pipeline de CI | Parcial | `.github/workflows/ci.yml` e `release.yml` | Comandos dos jobs executados localmente | Nenhuma execução no GitHub registrada até esta data |
+| US33 Pipeline de CI | Parcial | `.github/workflows/ci.yml` e `release.yml` | Comandos dos jobs executados localmente; CI verde na `develop` (PR #3) | Na `main`, a integração e o `release.yml` falharam na primeira execução (02/12/2026); causas corrigidas, falta a execução verde |
 | US34 Painel do organizador | Atendida | `/organizador/eventos/{id}/painel` (funil e vendas por lote) | `PaineisIT.funilEVendasPorLote`, smoke | - |
 | US35 Painel da plataforma | Atendida | `/admin/painel`, Grafana `pulsepass-operacao` | Grafana provisionado (HTTP 200) | - |
 | US36 Ingestão de eventos | Atendida | `POST /telemetria/eventos` publica em `telemetria.navegacao.v1` | `PaineisIT` | - |

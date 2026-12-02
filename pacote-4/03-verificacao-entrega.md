@@ -11,6 +11,7 @@
 | Maven | 3.9.9 |
 | Node.js | 22 |
 | Segredos | Arquivo `.env` gerado com valores aleatórios **fora do repositório**; nenhum segredo foi versionado |
+| Segunda máquina (seção 3.2.2) | MacBook com Apple Silicon (8 núcleos, 16 GB, o ambiente de referência dos RNFs), Docker Desktop 4.47 com 8 GB, JDK 21.0.7, k6 2.4.0 nativo |
 
 ## 3.2 Resultados
 
@@ -30,6 +31,20 @@
 | 12 | Grafana e SPA | `GET /api/health` e `GET /` | HTTP 200 nos dois |
 | 13 | Carga: disputa do mesmo assento | `k6 run load-tests/disputa-assento.js` (50 VUs) | **0 overselling**: 1 pedido criado, 15 respostas 409, 34 respostas 429; p95 de 2,72 s |
 | 14 | Carga: rampa do catálogo | `k6 run load-tests/catalogo-rampa.js` (até 100 VUs) | 6.569 requisições (54 req/s); 100% dos *checks* OK; 1.951 respostas 429 (rate limit por IP); p95 de 917 ms nas respostas 2xx. **Limite de p95 < 500 ms não atingido** neste ambiente |
+
+### 3.2.2 Segunda verificação, em macOS (02/12/2026)
+
+Feita a partir de um clone novo da `main`, na máquina de referência dos RNFs (seção 3.1).
+
+| # | Verificação | Resultado |
+|---|---|---|
+| 15 | `docker compose up -d --build --wait` | **Falhou** antes da correção: o Postgres não executou `01-bancos.sh` ("bad interpreter: Permission denied") e os bancos dos serviços não foram criados. Depois de versionar os scripts como executáveis: **20 contêineres `healthy`** em 2 min 46 s |
+| 16 | `python scripts/smoke.py` | **SMOKE OK: 24 verificações** |
+| 17 | `k6 run load-tests/disputa-assento.js` (50 VUs) | **0 overselling**: 1 pedido criado, 9 respostas 409, 40 respostas 429; p95 de 175 ms |
+| 18 | `k6 run load-tests/catalogo-rampa.js` (até 100 VUs) | 7.969 requisições; 100% dos *checks* OK; 3.021 respostas 429 (rate limit por IP); **p95 de 13 ms** nas respostas 2xx (limite de 500 ms atingido) |
+| 19 | Catálogo a 2.000 req/s (taxa constante por 60 s, rate limit do Gateway elevado só para o teste) | **Meta do RNF09 não atingida**: o ambiente sustentou cerca de 590 req/s, com p95 de 5,2 s e 0% de erros; 83.127 iterações descartadas pelo k6. Acerto do cache do catálogo: 99,86% (36.824 acertos e 51 faltas), então o gargalo não é o banco |
+
+Observações sobre o item 19: toda a carga saiu da mesma máquina que rodava os 20 contêineres, e um proxy de VPN do sistema intermediava o tráfego local. O teste do RNF10 com 1.000 VUs não foi executado.
 
 ### 3.2.1 Cobertura de linhas do pacote de domínio (JaCoCo, `mvn verify`)
 
@@ -98,11 +113,11 @@ SMOKE OK: 24 verificações
 
 ## 3.5 Pendências reais (não alegadas como feitas)
 
-1. **CI no GitHub.** `ci.yml` e `release.yml` não têm execução registrada. Os mesmos comandos foram executados localmente (itens 1 a 6). A primeira execução acontece no primeiro push ou PR.
+1. **CI no GitHub.** O `ci.yml` já rodou: na `develop`, a CI do PR #3 passou; na `main`, a primeira execução no GitHub em 02/12/2026 (push em `main`, [run 46934299199](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299199)): lint, front-end, testes unitários com o *gate* de cobertura e build das imagens passaram; os testes de integração falharam pela versão do Testcontainers, corrigida depois (versão 1.21.4, `mvn verify -Pintegration` com BUILD SUCCESS localmente). O `release.yml` teve a primeira execução em 02/12/2026 ([run 46934299129](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299129)) falhou ao resolver a tag do Trivy, corrigida depois (`v0.28.0`). Falta registrar uma execução verde dos dois workflows com essas correções.
 2. **Integração das linhas de código.** `origin/develop`, com o checkpoint do Pacote 3, e esta linha não estão integradas. Ver o documento 5, seção 5.8.
 3. **Proteção de branch e tags de baseline.** Não estão configuradas (seção 5.8).
 4. **Teste de mutação (PIT).** Configurado, mas não executado nesta entrega.
-5. **Metas de desempenho (RNF09, RNF10).** Não demonstradas: o ambiente era um notebook com os 20 contêineres e uma única origem de carga. Os números medidos estão nos itens 13 e 14.
+5. **Metas de desempenho (RNF09, RNF10).** Não demonstradas. Na segunda máquina, os testes do repositório ficaram dentro do limite (itens 17 e 18), mas o catálogo sustentou cerca de 590 req/s, abaixo dos 2.000 req/s do RNF09 (item 19). O teste do RNF10 com 1.000 VUs não foi executado. Os números estão nos itens 13, 14 e 17 a 19.
 6. **Lacunas funcionais.** Sete histórias parciais, listadas na seção 3.6 do backlog atualizado: US02, US05, US07, US08, US15, US33 e US37.
 7. **Revisão humana.** As decisões marcadas **[Proposta para revisão do grupo, Pacote 4]** ainda precisam de revisão de um integrante antes do merge.
 8. **Submissão no Moodle.** Não foi feita pelo assistente: cabe ao grupo enviar o link do repositório e este PDF.

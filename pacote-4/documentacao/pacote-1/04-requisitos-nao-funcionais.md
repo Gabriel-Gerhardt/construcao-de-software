@@ -120,8 +120,8 @@ Legenda:
 | RNF06 Transactional Outbox | Demonstrado | ITs com Kafka real (Testcontainers) |
 | RNF07 Consumo idempotente | Demonstrado | `EmissaoEValidacaoIT`: `PagamentoConfirmado` duplicado gera os ingressos uma única vez |
 | RNF08 DLQ | Implementado | `KafkaErrorHandlingConfig`: 3 tentativas com backoff exponencial e depois `<tópico>.dlq`. Não há teste automatizado da DLQ |
-| RNF09 Catálogo p95 ≤ 200 ms a 2.000 req/s | **Não demonstrado** | k6 `catalogo-rampa.js` até 100 VUs no notebook com os 20 contêineres: 54 req/s, p95 de 917 ms nas respostas 2xx e 30% das requisições limitadas (429), porque todas saem do mesmo IP. A meta não foi atingida neste ambiente |
-| RNF10 Reserva sob pico | **Não demonstrado** | O k6 de disputa (50 VUs) mediu p95 de 2,7 s em ambiente local saturado; o teste com 1.000 VUs não foi executado |
+| RNF09 Catálogo p95 ≤ 200 ms a 2.000 req/s | **Não demonstrado** | k6 `catalogo-rampa.js` até 100 VUs no notebook com os 20 contêineres: 54 req/s, p95 de 917 ms nas respostas 2xx e 30% das requisições limitadas (429), porque todas saem do mesmo IP. No ambiente de referência (macOS, 8 núcleos, 16 GB), o mesmo script teve p95 de 13 ms, mas a 2.000 req/s constantes o catálogo sustentou cerca de 590 req/s, com p95 de 5,2 s e acerto de cache de 99,86%. A meta não foi atingida (verificação, itens 18 e 19) |
+| RNF10 Reserva sob pico | **Não demonstrado** | O k6 de disputa (50 VUs) mediu p95 de 2,7 s no notebook Windows e de 175 ms no ambiente de referência; o teste com 1.000 VUs não foi executado |
 | RNF11 Rate limiting | Demonstrado | Gateway respondeu 429 nos dois testes k6; `BordaIT` |
 | RNF12 PDF e e-mail fora do caminho síncrono | Demonstrado | `PdfJobWorker` assíncrono; no smoke, o pedido chega a PAGO antes de o PDF ficar pronto |
 | RNF13 Escalabilidade horizontal | Implementado | Serviços sem estado; o Realtime usa um grupo por instância. Não houve teste com `--scale` |
@@ -135,7 +135,7 @@ Legenda:
 | RNF21 Auditoria | Parcial | Registro só de inclusão (*triggers*); lacunas da US01 e da US08 |
 | RNF22 QR assinado | Demonstrado | Ed25519; QR adulterado resulta em INVALIDO (`EmissaoEValidacaoIT`) |
 | RNF23 Proteção de dados e segredos | Parcial | Nenhum segredo versionado (`.env.example` só com valores `troque-...`). Sem HTTPS no ambiente local |
-| RNF24 Vulnerabilidades | Implementado | Trivy no `release.yml`; ainda sem execução registrada |
+| RNF24 Vulnerabilidades | Implementado | Trivy no `release.yml`; a primeira execução em 02/12/2026 ([run 46934299129](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299129)) falhou ao resolver a tag do Trivy, corrigida depois |
 | RNF25 Métricas | Demonstrado | 9 alvos `up` no Prometheus; painel Grafana provisionado |
 | RNF26 Rastreamento distribuído | Demonstrado | Jaeger recebeu traces dos 7 serviços com OTLP |
 | RNF27 Logs JSON | Implementado | Logs estruturados no formato ECS (`log.level`, `service.name`); não houve auditoria de ausência de dados sensíveis |
@@ -150,6 +150,6 @@ Legenda:
 | RNF36 OpenAPI | Parcial | springdoc nos serviços MVC (o Gateway é reativo); contratos de eventos em `pacote-2/contratos/` |
 | RNF37 Compose completo | Demonstrado | 20 contêineres saudáveis em 02/12/2026 |
 | RNF38 Configuração externalizada | Demonstrado | Todas as URLs e credenciais vêm de variáveis de ambiente |
-| RNF39 CI | Parcial | `ci.yml` versionado; nenhuma execução no GitHub registrada |
-| RNF40 CD (GHCR) | Parcial | `release.yml` versionado; nenhuma execução no GitHub registrada |
+| RNF39 CI | Parcial | `ci.yml` versionado e executado: verde na `develop` (PR #3); na `main`, primeira execução no GitHub em 02/12/2026 (push em `main`, [run 46934299199](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299199)): lint, front-end, testes unitários com o *gate* de cobertura e build das imagens passaram; os testes de integração falharam pela versão do Testcontainers, corrigida depois |
+| RNF40 CD (GHCR) | Parcial | `release.yml` versionado; a primeira execução em 02/12/2026 ([run 46934299129](https://github.com/Mateus-Tieppo/construcao-de-software/actions/runs/46934299129)) falhou ao resolver a tag do Trivy, corrigida depois |
 | RNF41 a RNF44 Usabilidade | Implementado | SPA em pt-BR, valores em R$, cronômetro da reserva e mensagens de erro claras. Lighthouse não executado |
