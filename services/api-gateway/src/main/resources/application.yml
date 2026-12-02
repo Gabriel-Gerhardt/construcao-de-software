@@ -1,0 +1,97 @@
+server:
+  port: 8080
+  shutdown: graceful
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      username: ${REDIS_USER:}
+      password: ${REDIS_PASSWORD:}
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 15s
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            key-resolver: "#{@chaveUsuarioOuIp}"
+            redis-rate-limiter.replenishRate: ${LIMITE_POR_SEGUNDO:50}
+            redis-rate-limiter.burstCapacity: ${LIMITE_RAJADA:100}
+            redis-rate-limiter.requestedTokens: 1
+      routes:
+        # IAM: BFF de login (sem /api) e governança de contas
+        - id: iam-auth
+          uri: ${IAM_URL:http://localhost:8081}
+          predicates:
+            - Path=/auth/**
+        - id: iam
+          uri: ${IAM_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/organizadores/**,/api/admin/organizadores/**,/api/admin/usuarios/**,/api/admin/auditoria/**,/api/organizador/operadores
+          filters:
+            - StripPrefix=1
+        # Telemetry: antes do Inventory porque /organizador/eventos/{id}/painel é dele
+        - id: telemetry
+          uri: ${TELEMETRY_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/telemetria/**,/api/organizador/painel,/api/organizador/eventos/*/painel,/api/admin/painel
+          filters:
+            - StripPrefix=1
+        - id: inventory
+          uri: ${INVENTORY_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/eventos/**,/api/eventos,/api/organizador/eventos/**,/api/organizador/eventos
+          filters:
+            - StripPrefix=1
+        # Checkout: limite mais rígido para criação de pedidos e pagamentos (RNF04)
+        - id: checkout
+          uri: ${CHECKOUT_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/pedidos/**,/api/pedidos
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@chavePedidos}"
+                redis-rate-limiter.replenishRate: ${LIMITE_PEDIDOS_POR_SEGUNDO:5}
+                redis-rate-limiter.burstCapacity: ${LIMITE_PEDIDOS_RAJADA:10}
+        - id: ticket
+          uri: ${TICKET_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/ingressos/**,/api/ingressos,/api/validacoes,/api/operador/**
+          filters:
+            - StripPrefix=1
+        - id: realtime
+          uri: ${REALTIME_URL:http://localhost:8086}
+          predicates:
+            - Path=/ws/**,/ws
+pulsepass:
+  security:
+    jwk-set-uri: ${KEYCLOAK_JWKS:http://localhost:8180/realms/pulsepass/protocol/openid-connect/certs}
+    issuer: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/pulsepass}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        spring.cloud.gateway.requests: true
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_PROBABILITY:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}

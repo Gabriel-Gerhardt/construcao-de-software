@@ -1,0 +1,31 @@
+# US37 (alertas operacionais): limiares do backlog. Visíveis em Prometheus → Alerts e no Grafana.
+groups:
+  - name: pulsepass
+    rules:
+      - alert: TaxaDeErroAlta
+        expr: |
+          sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[1m]))
+            / clamp_min(sum by (application) (rate(http_server_requests_seconds_count[1m])), 1e-9) > 0.01
+        for: 1m
+        labels: { severidade: critica }
+        annotations:
+          resumo: "Mais de 1% de erros 5xx em {{ $labels.application }}"
+      - alert: ConsumerLagAlto
+        expr: sum by (consumergroup) (kafka_consumergroup_lag) > 10000
+        for: 1m
+        labels: { severidade: alta }
+        annotations:
+          resumo: "Lag acima de 10.000 mensagens no grupo {{ $labels.consumergroup }}"
+      - alert: OutboxAcumulando
+        expr: max by (application) (outbox_pendentes) > 1000
+        for: 2m
+        labels: { severidade: alta }
+        annotations:
+          resumo: "Outbox com mais de 1.000 eventos pendentes em {{ $labels.application }}"
+      - alert: LatenciaP95Alta
+        expr: |
+          histogram_quantile(0.95, sum by (le, application) (rate(http_server_requests_seconds_bucket[1m]))) > 0.5
+        for: 2m
+        labels: { severidade: media }
+        annotations:
+          resumo: "p95 acima de 500 ms em {{ $labels.application }}"

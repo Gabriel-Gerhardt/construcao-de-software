@@ -2,3 +2,11 @@
 node_modules/
 .env
 *.env
+# Build e ferramentas
+target/
+dist/
+coverage/
+*.log
+.idea/
+.vscode/
+!.env.example

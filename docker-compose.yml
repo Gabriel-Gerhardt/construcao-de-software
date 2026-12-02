@@ -1,0 +1,296 @@
+# PulsePass: ambiente completo (US32). Uso:
+#   cp .env.example .env   # e preencha os segredos
+#   docker compose up -d --build
+# SPA: http://localhost:8080 · Keycloak: http://localhost:8180 · Grafana: http://localhost:3000
+# Kafka UI: http://localhost:8089 · Jaeger: http://localhost:16686 · Mailpit: http://localhost:8025
+name: pulsepass
+
+x-servico: &servico
+  restart: unless-stopped
+  networks: [backend]
+  environment: &env-comum
+    KAFKA_BOOTSTRAP: kafka:9092
+    KEYCLOAK_JWKS: http://keycloak:8080/realms/pulsepass/protocol/openid-connect/certs
+    KEYCLOAK_ISSUER: http://localhost:8180/realms/pulsepass
+    OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+    LOG_FORMAT: ecs
+  depends_on: &dep-comum
+    postgres: { condition: service_healthy }
+    kafka-init: { condition: service_completed_successfully }
+    keycloak: { condition: service_healthy }
+
+services:
+  # ---------------------------------------------------------------- dados
+  postgres:
+    image: postgres:16.4-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      IAM_DB_PASSWORD: ${IAM_DB_PASSWORD:?}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?}
+      CHECKOUT_DB_PASSWORD: ${CHECKOUT_DB_PASSWORD:?}
+      TICKET_DB_PASSWORD: ${TICKET_DB_PASSWORD:?}
+      TELEMETRY_DB_PASSWORD: ${TELEMETRY_DB_PASSWORD:?}
+    command: ["postgres", "-c", "max_connections=300"]
+    volumes:
+      - pg-dados:/var/lib/postgresql/data
+      - ./infra/postgres/01-bancos.sh:/docker-entrypoint-initdb.d/01-bancos.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 20
+    networks: [backend]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?}"]
+    volumes: [redis-dados:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 5s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks: [backend]
+
+  kafka:
+    image: apache/kafka:3.8.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: 3
+    volumes: [kafka-dados:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      retries: 30
+    networks: [backend]
+
+  kafka-init:
+    image: apache/kafka:3.8.0
+    depends_on: { kafka: { condition: service_healthy } }
+    entrypoint: ["/bin/bash", "/criar-topicos.sh"]
+    volumes: ["./infra/kafka/criar-topicos.sh:/criar-topicos.sh:ro"]
+    networks: [backend]
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    restart: unless-stopped
+    depends_on: { kafka: { condition: service_healthy } }
+    environment:
+      KAFKA_CLUSTERS_0_NAME: pulsepass
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports: ["127.0.0.1:8089:8080"]
+    networks: [backend]
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.8.0
+    restart: unless-stopped
+    command: ["--kafka.server=kafka:9092"]
+    depends_on: { kafka: { condition: service_healthy } }
+    networks: [backend]
+
+  # ---------------------------------------------------------------- identidade
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm", "--health-enabled=true"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      # placeholders do realm-pulsepass.json
+      IAM_CLIENT_SECRET: ${IAM_CLIENT_SECRET:?}
+      CHECKOUT_CLIENT_SECRET: ${CHECKOUT_CLIENT_SECRET:?}
+      DEMO_SENHA: ${DEMO_SENHA:?}
+      PULSEPASS_URL: ${PULSEPASS_URL:-http://localhost:8080}
+    volumes: ["./infra/keycloak/realm-pulsepass.json:/opt/keycloak/data/import/realm-pulsepass.json:ro"]
+    depends_on: { postgres: { condition: service_healthy } }
+    ports: ["8180:8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      retries: 30
+      start_period: 30s
+    networks: [backend]
+
+  # ---------------------------------------------------------------- serviços
+  iam-service:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: iam-service } }
+    environment:
+      <<: *env-comum
+      DB_URL: jdbc:postgresql://postgres:5432/iam
+      DB_USER: iam
+      DB_PASSWORD: ${IAM_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      KEYCLOAK_URL_PUBLICA: http://localhost:8180
+      KEYCLOAK_URL_INTERNA: http://keycloak:8080
+      IAM_CLIENT_SECRET: ${IAM_CLIENT_SECRET}
+      IAM_CALLBACK_URL: ${PULSEPASS_URL:-http://localhost:8080}/auth/callback
+      IAM_SESSAO_CHAVE: ${IAM_SESSAO_CHAVE:-}
+      IAM_COOKIE_SEGURO: "false"
+    depends_on:
+      <<: *dep-comum
+      redis: { condition: service_healthy }
+
+  inventory-service:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: inventory-service } }
+    environment:
+      <<: *env-comum
+      DB_URL: jdbc:postgresql://postgres:5432/inv
+      DB_USER: inv
+      DB_PASSWORD: ${INVENTORY_DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    depends_on:
+      <<: *dep-comum
+      redis: { condition: service_healthy }
+
+  checkout-service:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: checkout-service } }
+    environment:
+      <<: *env-comum
+      DB_URL: jdbc:postgresql://postgres:5432/chk
+      DB_USER: chk
+      DB_PASSWORD: ${CHECKOUT_DB_PASSWORD}
+      INVENTARIO_URL: http://inventory-service:8080
+      GATEWAY_PAGAMENTO_URL: http://payment-simulator:8080
+      SIMULADOR_API_KEY: ${SIMULADOR_API_KEY:?}
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/pulsepass/protocol/openid-connect/token
+      CHECKOUT_CLIENT_SECRET: ${CHECKOUT_CLIENT_SECRET}
+    depends_on:
+      <<: *dep-comum
+      inventory-service: { condition: service_healthy }
+      payment-simulator: { condition: service_healthy }
+
+  ticket-service:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: ticket-service } }
+    environment:
+      <<: *env-comum
+      DB_URL: jdbc:postgresql://postgres:5432/tkt
+      DB_USER: tkt
+      DB_PASSWORD: ${TICKET_DB_PASSWORD}
+      PDF_DIR: /dados
+      TICKET_QR_SEED: ${TICKET_QR_SEED:-}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    volumes: [pdf-dados:/dados]
+
+  telemetry-service:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: telemetry-service } }
+    environment:
+      <<: *env-comum
+      DB_URL: jdbc:postgresql://postgres:5432/tel
+      DB_USER: tel
+      DB_PASSWORD: ${TELEMETRY_DB_PASSWORD}
+      GRAFANA_URL: http://localhost:3000/d/pulsepass-operacao
+
+  realtime-service:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: realtime-service } }
+    environment:
+      <<: *env-comum
+      WS_ORIGENS: ${PULSEPASS_URL:-http://localhost:8080},http://localhost:5173
+    depends_on:
+      kafka-init: { condition: service_completed_successfully }
+      keycloak: { condition: service_healthy }
+
+  payment-simulator:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: payment-simulator } }
+    environment:
+      SIMULADOR_API_KEY: ${SIMULADOR_API_KEY}
+    depends_on: {}
+
+  api-gateway:
+    <<: *servico
+    build: { context: ./services, dockerfile: Dockerfile, args: { MODULO: api-gateway } }
+    environment:
+      <<: *env-comum
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      IAM_URL: http://iam-service:8080
+      INVENTORY_URL: http://inventory-service:8080
+      CHECKOUT_URL: http://checkout-service:8080
+      TICKET_URL: http://ticket-service:8080
+      TELEMETRY_URL: http://telemetry-service:8080
+      REALTIME_URL: http://realtime-service:8080
+    depends_on:
+      redis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    ports: ["127.0.0.1:8088:8080"]
+
+  frontend:
+    build: { context: ./frontend }
+    restart: unless-stopped
+    depends_on: [api-gateway]
+    ports: ["8080:80"]
+    networks: [backend]
+
+  # ---------------------------------------------------------------- observabilidade
+  mailpit:
+    image: axllent/mailpit:v1.21
+    restart: unless-stopped
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [backend]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    restart: unless-stopped
+    environment: { COLLECTOR_OTLP_ENABLED: "true" }
+    ports: ["127.0.0.1:16686:16686"]
+    networks: [backend]
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    restart: unless-stopped
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alertas.yml:/etc/prometheus/alertas.yml:ro
+    ports: ["127.0.0.1:9090:9090"]
+    networks: [backend]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?}
+      GF_USERS_DEFAULT_LANGUAGE: pt-BR
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    networks: [backend]
+
+networks:
+  backend: {}
+
+volumes:
+  pg-dados: {}
+  redis-dados: {}
+  kafka-dados: {}
+  pdf-dados: {}

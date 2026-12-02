@@ -1,0 +1,44 @@
+server:
+  port: 8080
+  shutdown: graceful
+spring:
+  application:
+    name: realtime-service
+  threads:
+    virtual:
+      enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      enable-auto-commit: true
+      isolation-level: read_committed
+pulsepass:
+  # Grupo de consumo próprio por réplica (rt-<instancia>); HOSTNAME no contêiner.
+  instancia: ${HOSTNAME:${random.uuid}}
+  ws:
+    origens: ${WS_ORIGENS:http://localhost:8080,http://localhost:5173}
+  security:
+    jwk-set-uri: ${KEYCLOAK_JWKS:http://localhost:8180/realms/pulsepass/protocol/openid-connect/certs}
+    issuer: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/pulsepass}
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: ${TRACING_PROBABILITY:1.0}
+  otlp:
+    tracing:
+      endpoint: ${OTLP_ENDPOINT:http://localhost:4318/v1/traces}
