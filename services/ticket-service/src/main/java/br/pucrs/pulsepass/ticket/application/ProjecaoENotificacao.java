@@ -29,8 +29,12 @@ public class ProjecaoENotificacao {
   private final Clock clock;
   private final MeterRegistry metricas;
 
-  public ProjecaoENotificacao(IngressoRepositorio repo, ArmazenamentoPdf armazenamento,
-      List<CanalNotificacao> canais, Clock clock, MeterRegistry metricas) {
+  public ProjecaoENotificacao(
+      IngressoRepositorio repo,
+      ArmazenamentoPdf armazenamento,
+      List<CanalNotificacao> canais,
+      Clock clock,
+      MeterRegistry metricas) {
     this.repo = repo;
     this.armazenamento = armazenamento;
     this.canais = canais;
@@ -44,15 +48,27 @@ public class ProjecaoENotificacao {
     UUID eventoId = ev.uuid("eventoId");
     JsonNode d = ev.dados();
     switch (ev.tipo()) {
-      case "EventoPublicado", "EventoEncerrado" -> repo.salvarEvento(new EventoProjecao(eventoId,
-          ev.uuidOuNulo("organizadorId"), d.path("nome").asText("Evento"),
-          d.hasNonNull("inicio") ? Instant.parse(d.get("inicio").asText()) : null,
-          d.path("localNome").asText(""), d.path("cidade").asText(""),
-          "EventoPublicado".equals(ev.tipo()) ? "PUBLICADO" : "ENCERRADO"));
+      case "EventoPublicado", "EventoEncerrado" ->
+          repo.salvarEvento(
+              new EventoProjecao(
+                  eventoId,
+                  ev.uuidOuNulo("organizadorId"),
+                  d.path("nome").asText("Evento"),
+                  d.hasNonNull("inicio") ? Instant.parse(d.get("inicio").asText()) : null,
+                  d.path("localNome").asText(""),
+                  d.path("cidade").asText(""),
+                  "EventoPublicado".equals(ev.tipo()) ? "PUBLICADO" : "ENCERRADO"));
       case "OperadoresAtribuidos" -> {
         if (repo.evento(eventoId).isEmpty()) {
-          repo.salvarEvento(new EventoProjecao(eventoId, ev.uuidOuNulo("organizadorId"),
-              d.path("nome").asText("Evento"), null, "", "", "RASCUNHO"));
+          repo.salvarEvento(
+              new EventoProjecao(
+                  eventoId,
+                  ev.uuidOuNulo("organizadorId"),
+                  d.path("nome").asText("Evento"),
+                  null,
+                  "",
+                  "",
+                  "RASCUNHO"));
         }
         List<UUID> ops = new ArrayList<>();
         for (JsonNode o : d.path("operadores")) {
@@ -67,32 +83,33 @@ public class ProjecaoENotificacao {
   }
 
   /**
-   * Envia o comprovante por todos os canais "push" configurados. Idempotente por {@code
-   * (ingresso, canal)}: uma notificação ENVIADA não é reenviada. O {@code Message-ID} é estável.
+   * Envia o comprovante por todos os canais "push" configurados. Idempotente por {@code (ingresso,
+   * canal)}: uma notificação ENVIADA não é reenviada. O {@code Message-ID} é estável.
    */
   public void enviarComprovante(UUID ingressoId) {
     Ingresso i = repo.buscar(ingressoId).orElseThrow();
     if (i.caminhoPdf() == null) {
       throw new IllegalStateException("Ingresso ainda sem PDF: " + ingressoId);
     }
-    String eventoNome = repo.evento(i.eventoId()).map(EventoProjecao::nome)
-        .orElse("Evento PulsePass");
+    String eventoNome =
+        repo.evento(i.eventoId()).map(EventoProjecao::nome).orElse("Evento PulsePass");
     for (CanalNotificacao canal : canais) {
-      String messageId = "<" + ingressoId + "." + canal.nome().toLowerCase()
-          + "@pulsepass.local>";
-      String estado = repo.prepararNotificacao(UuidV7.gerar(clock), ingressoId, canal.nome(),
-          messageId);
+      String messageId = "<" + ingressoId + "." + canal.nome().toLowerCase() + "@pulsepass.local>";
+      String estado =
+          repo.prepararNotificacao(UuidV7.gerar(clock), ingressoId, canal.nome(), messageId);
       if ("ENVIADA".equals(estado)) {
         continue;
       }
       try {
         canal.enviar(i, eventoNome, armazenamento.ler(i.caminhoPdf()), messageId);
         repo.concluirNotificacao(ingressoId, canal.nome(), true);
-        metricas.counter("notificacoes_total", "canal", canal.nome(), "resultado", "enviada")
+        metricas
+            .counter("notificacoes_total", "canal", canal.nome(), "resultado", "enviada")
             .increment();
       } catch (RuntimeException e) {
         repo.concluirNotificacao(ingressoId, canal.nome(), false);
-        metricas.counter("notificacoes_total", "canal", canal.nome(), "resultado", "falha")
+        metricas
+            .counter("notificacoes_total", "canal", canal.nome(), "resultado", "falha")
             .increment();
         throw e; // o consumidor repete com backoff e, após 3 falhas, envia à DLQ
       }

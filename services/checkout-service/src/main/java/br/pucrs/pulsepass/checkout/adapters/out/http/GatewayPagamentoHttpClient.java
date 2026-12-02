@@ -27,12 +27,20 @@ public class GatewayPagamentoHttpClient implements GatewayPagamento {
   private final CircuitBreaker cb;
   private final Retry retry;
 
-  public GatewayPagamentoHttpClient(RestClient.Builder builder,
+  public GatewayPagamentoHttpClient(
+      RestClient.Builder builder,
       @Value("${pulsepass.gateway.url}") String url,
-      @Value("${pulsepass.gateway.api-key}") String apiKey, ObjectMapper mapper,
-      CircuitBreakerRegistry cbs, RetryRegistry retries) {
-    this.http = builder.clone().baseUrl(url).defaultHeader("X-Api-Key", apiKey)
-        .requestFactory(Resiliencia.fabricaComTimeout(1000, 2000)).build();
+      @Value("${pulsepass.gateway.api-key}") String apiKey,
+      ObjectMapper mapper,
+      CircuitBreakerRegistry cbs,
+      RetryRegistry retries) {
+    this.http =
+        builder
+            .clone()
+            .baseUrl(url)
+            .defaultHeader("X-Api-Key", apiKey)
+            .requestFactory(Resiliencia.fabricaComTimeout(1000, 2000))
+            .build();
     this.mapper = mapper;
     this.cb = cbs.circuitBreaker("gateway-pagamento");
     this.retry = retries.retry("gateway-pagamento");
@@ -40,34 +48,62 @@ public class GatewayPagamentoHttpClient implements GatewayPagamento {
 
   @Override
   public Resposta autorizar(UUID pagamentoId, long valorCentavos, String cartaoFinal) {
-    return resposta(Resiliencia.executar(cb, retry, mapper, () -> http.post()
-        .uri("/autorizacoes")
-        .header("Idempotency-Key", pagamentoId.toString())
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(Map.of("valorCentavos", valorCentavos, "cartaoFinal", cartaoFinal))
-        .retrieve().body(JsonNode.class)));
+    return resposta(
+        Resiliencia.executar(
+            cb,
+            retry,
+            mapper,
+            () ->
+                http.post()
+                    .uri("/autorizacoes")
+                    .header("Idempotency-Key", pagamentoId.toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("valorCentavos", valorCentavos, "cartaoFinal", cartaoFinal))
+                    .retrieve()
+                    .body(JsonNode.class)));
   }
 
   @Override
   public Resposta capturar(UUID pagamentoId) {
-    return resposta(Resiliencia.executar(cb, retry, mapper, () -> http.post()
-        .uri("/autorizacoes/{id}/captura", pagamentoId)
-        .retrieve().body(JsonNode.class)));
+    return resposta(
+        Resiliencia.executar(
+            cb,
+            retry,
+            mapper,
+            () ->
+                http.post()
+                    .uri("/autorizacoes/{id}/captura", pagamentoId)
+                    .retrieve()
+                    .body(JsonNode.class)));
   }
 
   @Override
   public Resposta cancelar(UUID pagamentoId) {
-    return resposta(Resiliencia.executar(cb, retry, mapper, () -> http.post()
-        .uri("/autorizacoes/{id}/cancelamento", pagamentoId)
-        .retrieve().body(JsonNode.class)));
+    return resposta(
+        Resiliencia.executar(
+            cb,
+            retry,
+            mapper,
+            () ->
+                http.post()
+                    .uri("/autorizacoes/{id}/cancelamento", pagamentoId)
+                    .retrieve()
+                    .body(JsonNode.class)));
   }
 
   @Override
   public Resposta consultar(UUID pagamentoId) {
     try {
-      return resposta(Resiliencia.executar(cb, retry, mapper, () -> http.get()
-          .uri("/autorizacoes/{id}", pagamentoId)
-          .retrieve().body(JsonNode.class)));
+      return resposta(
+          Resiliencia.executar(
+              cb,
+              retry,
+              mapper,
+              () ->
+                  http.get()
+                      .uri("/autorizacoes/{id}", pagamentoId)
+                      .retrieve()
+                      .body(JsonNode.class)));
     } catch (RecusaNegocioException e) {
       if (e.status() == 404) {
         return new Resposta(Resultado.DESCONHECIDO, null);
@@ -78,13 +114,14 @@ public class GatewayPagamentoHttpClient implements GatewayPagamento {
 
   private static Resposta resposta(JsonNode n) {
     String estado = n == null ? "" : n.path("estado").asText();
-    Resultado r = switch (estado) {
-      case "AUTORIZADO" -> Resultado.AUTORIZADO;
-      case "RECUSADO" -> Resultado.RECUSADO;
-      case "CAPTURADO" -> Resultado.CAPTURADO;
-      case "CANCELADO" -> Resultado.CANCELADO;
-      default -> Resultado.DESCONHECIDO;
-    };
+    Resultado r =
+        switch (estado) {
+          case "AUTORIZADO" -> Resultado.AUTORIZADO;
+          case "RECUSADO" -> Resultado.RECUSADO;
+          case "CAPTURADO" -> Resultado.CAPTURADO;
+          case "CANCELADO" -> Resultado.CANCELADO;
+          default -> Resultado.DESCONHECIDO;
+        };
     return new Resposta(r, n == null ? null : n.path("referencia").asText(null));
   }
 }

@@ -43,9 +43,10 @@ public final class PoliticaRefresh {
     return switch (situacao) {
       case ATIVA -> Acao.RENOVAR;
       case DESCONHECIDA -> Acao.RECUSAR;
-      case JA_USADA -> desdeUso != null && !desdeUso.isNegative()
-          && desdeUso.compareTo(TOLERANCIA_CORRIDA) <= 0
-          ? Acao.RECUSAR_SEM_REVOGAR : Acao.REVOGAR_FAMILIA;
+      case JA_USADA ->
+          desdeUso != null && !desdeUso.isNegative() && desdeUso.compareTo(TOLERANCIA_CORRIDA) <= 0
+              ? Acao.RECUSAR_SEM_REVOGAR
+              : Acao.REVOGAR_FAMILIA;
     };
   }
 
@@ -53,8 +54,12 @@ public final class PoliticaRefresh {
    * Só aceita redirecionamentos relativos ao próprio site (evita <i>open redirect</i> no login).
    */
   public static String destinoSeguro(String destino) {
-    if (destino == null || destino.isBlank() || !destino.startsWith("/")
-        || destino.startsWith("//") || destino.contains("\\") || destino.contains("\r")
+    if (destino == null
+        || destino.isBlank()
+        || !destino.startsWith("/")
+        || destino.startsWith("//")
+        || destino.contains("\\")
+        || destino.contains("\r")
         || destino.contains("\n")) {
       return "/";
     }

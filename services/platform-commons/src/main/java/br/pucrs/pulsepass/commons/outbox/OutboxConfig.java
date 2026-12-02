@@ -13,8 +13,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Registra {@link OutboxWriter}, {@link OutboxRelay} e {@link InboxGuard}. Importada
- * explicitamente pelos serviços que têm banco ({@code @Import(OutboxConfig.class)}).
+ * Registra {@link OutboxWriter}, {@link OutboxRelay} e {@link InboxGuard}. Importada explicitamente
+ * pelos serviços que têm banco ({@code @Import(OutboxConfig.class)}).
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling

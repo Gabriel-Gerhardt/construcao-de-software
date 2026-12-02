@@ -16,8 +16,12 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /** Telemetry Service: navegação, agregados e painéis (módulo 5). */
 @SpringBootApplication
-@Import({OutboxConfig.class, KafkaErrorHandlingConfig.class, SegurancaPadrao.class,
-    ApiExceptionHandler.class})
+@Import({
+  OutboxConfig.class,
+  KafkaErrorHandlingConfig.class,
+  SegurancaPadrao.class,
+  ApiExceptionHandler.class
+})
 public class TelemetryApplication {
 
   public static void main(String[] args) {

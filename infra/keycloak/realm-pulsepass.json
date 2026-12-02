@@ -27,6 +27,8 @@
       { "name": "operador", "description": "Portaria: valida QR Codes" },
       { "name": "admin", "description": "Administração da plataforma" },
       { "name": "servico_interno", "description": "Chamadas serviço a serviço (/internal/**)" },
+      { "name": "offline_access", "description": "${role_offline-access}" },
+      { "name": "uma_authorization", "description": "${role_uma_authorization}" },
       {
         "name": "default-roles-pulsepass",
         "description": "Papéis de quem se cadastra: cliente",

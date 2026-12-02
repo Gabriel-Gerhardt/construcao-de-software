@@ -19,7 +19,12 @@ import java.util.function.Supplier;
  * @param capacidade total de lugares
  */
 public record Setor(
-    UUID id, UUID eventoId, String nome, Tipo tipo, int fileiras, int assentosPorFileira,
+    UUID id,
+    UUID eventoId,
+    String nome,
+    Tipo tipo,
+    int fileiras,
+    int assentosPorFileira,
     int capacidade) {
 
   /** Tipos de setor. */

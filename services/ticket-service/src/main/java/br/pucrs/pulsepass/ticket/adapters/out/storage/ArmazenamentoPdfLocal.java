@@ -31,8 +31,7 @@ public class ArmazenamentoPdfLocal implements ArmazenamentoPdf {
       Files.createDirectories(destino.getParent());
       Path tmp = Files.createTempFile(destino.getParent(), ingressoId.toString(), ".tmp");
       Files.write(tmp, pdf);
-      Files.move(tmp, destino, StandardCopyOption.REPLACE_EXISTING,
-          StandardCopyOption.ATOMIC_MOVE);
+      Files.move(tmp, destino, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
       return relativo;
     } catch (IOException e) {
       throw new UncheckedIOException("Falha ao gravar PDF " + relativo, e);

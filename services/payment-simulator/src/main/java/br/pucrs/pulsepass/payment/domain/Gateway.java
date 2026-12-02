@@ -30,8 +30,8 @@ public class Gateway {
   }
 
   /** Autorização registrada. */
-  public record Autorizacao(UUID pagamentoId, long valorCentavos, Estado estado,
-      String referencia) {}
+  public record Autorizacao(
+      UUID pagamentoId, long valorCentavos, Estado estado, String referencia) {}
 
   private final Map<UUID, Autorizacao> autorizacoes = new ConcurrentHashMap<>();
   private volatile Modo modo = Modo.NORMAL;

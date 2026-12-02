@@ -43,8 +43,12 @@ public class ReservarAssentos {
   private final Clock clock;
   private final MeterRegistry metricas;
 
-  public ReservarAssentos(InventarioRepositorio repo, OutboxWriter outbox, CatalogoCache cache,
-      Clock clock, MeterRegistry metricas) {
+  public ReservarAssentos(
+      InventarioRepositorio repo,
+      OutboxWriter outbox,
+      CatalogoCache cache,
+      Clock clock,
+      MeterRegistry metricas) {
     this.repo = repo;
     this.outbox = outbox;
     this.cache = cache;
@@ -62,8 +66,8 @@ public class ReservarAssentos {
       return existente.get(); // repetição do mesmo pedido: mesma resposta
     }
     List<UUID> ordenados = PoliticaReserva.validarSelecao(cmd.assentos());
-    Evento evento = repo.carregarEvento(cmd.eventoId())
-        .orElseThrow(() -> ApiException.naoEncontrado("Evento"));
+    Evento evento =
+        repo.carregarEvento(cmd.eventoId()).orElseThrow(() -> ApiException.naoEncontrado("Evento"));
     if (!evento.aceitaReservas()) {
       throw ApiException.conflito("EVENTO_FECHADO", "Evento não está com vendas abertas");
     }
@@ -78,8 +82,8 @@ public class ReservarAssentos {
     Map<UUID, Lote> lotes = repo.lotesAtivos(setores, agora);
     for (UUID setor : setores) {
       if (!lotes.containsKey(setor)) {
-        throw ApiException.conflito("LOTE_INDISPONIVEL",
-            "Não há lote à venda para um dos setores escolhidos");
+        throw ApiException.conflito(
+            "LOTE_INDISPONIVEL", "Não há lote à venda para um dos setores escolhidos");
       }
     }
 
@@ -96,8 +100,8 @@ public class ReservarAssentos {
     for (AssentoSelecionado a : selecionados) {
       Lote lote = lotes.get(a.setorId());
       porLote.merge(lote.id(), 1, Integer::sum);
-      itens.add(new NovoItem(a.id(), lote.id(), lote.precoCentavos(),
-          a.setorNome() + " " + a.rotulo()));
+      itens.add(
+          new NovoItem(a.id(), lote.id(), lote.precoCentavos(), a.setorNome() + " " + a.rotulo()));
     }
     for (Map.Entry<UUID, Integer> e : porLote.entrySet()) {
       if (!repo.reservarNoLote(e.getKey(), e.getValue())) {
@@ -105,8 +109,8 @@ public class ReservarAssentos {
       }
     }
 
-    ReservaView reserva = repo.inserirReserva(reservaId, cmd.pedidoId(), cmd.compradorId(),
-        cmd.eventoId(), itens);
+    ReservaView reserva =
+        repo.inserirReserva(reservaId, cmd.pedidoId(), cmd.compradorId(), cmd.eventoId(), itens);
     outbox.gravar(EventosInventario.reserva("ReservaCriada", reserva, null));
     metricas.counter("reservas_criadas_total").increment();
     invalidarMapas(new HashSet<>(setores));
@@ -114,7 +118,7 @@ public class ReservarAssentos {
   }
 
   private void invalidarMapas(Collection<UUID> setores) {
-    Transacoes.aposCommit(() -> setores.forEach(
-        s -> cache.invalidar(ConsultarCatalogo.PREFIXO_MAPA + s)));
+    Transacoes.aposCommit(
+        () -> setores.forEach(s -> cache.invalidar(ConsultarCatalogo.PREFIXO_MAPA + s)));
   }
 }

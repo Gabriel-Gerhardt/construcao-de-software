@@ -66,7 +66,9 @@ public final class PoliticaIdempotencia {
 
   /** Valida o formato da chave: 8 a 128 caracteres visíveis. */
   public static boolean chaveValida(String chave) {
-    return chave != null && chave.length() >= 8 && chave.length() <= 128
+    return chave != null
+        && chave.length() >= 8
+        && chave.length() <= 128
         && chave.chars().allMatch(c -> c > 32 && c < 127);
   }
 }

@@ -45,24 +45,21 @@ public class GatewayController {
 
   @PostMapping("/autorizacoes/{id}/captura")
   ResponseEntity<Autorizacao> capturar(
-      @RequestHeader("X-Api-Key") String chave, @PathVariable UUID id)
-      throws InterruptedException {
+      @RequestHeader("X-Api-Key") String chave, @PathVariable UUID id) throws InterruptedException {
     verificar(chave);
     return ResponseEntity.ok(gateway.capturar(id));
   }
 
   @PostMapping("/autorizacoes/{id}/cancelamento")
   ResponseEntity<Autorizacao> cancelar(
-      @RequestHeader("X-Api-Key") String chave, @PathVariable UUID id)
-      throws InterruptedException {
+      @RequestHeader("X-Api-Key") String chave, @PathVariable UUID id) throws InterruptedException {
     verificar(chave);
     return ResponseEntity.ok(gateway.cancelar(id));
   }
 
   @GetMapping("/autorizacoes/{id}")
   ResponseEntity<Autorizacao> consultar(
-      @RequestHeader("X-Api-Key") String chave, @PathVariable UUID id)
-      throws InterruptedException {
+      @RequestHeader("X-Api-Key") String chave, @PathVariable UUID id) throws InterruptedException {
     verificar(chave);
     Autorizacao a = gateway.consultar(id);
     return a == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(a);
@@ -70,8 +67,8 @@ public class GatewayController {
 
   /** Altera o modo global (NORMAL, RECUSAR_TUDO, INDISPONIVEL, LENTO) para demonstrações. */
   @PutMapping("/modo")
-  Map<String, String> modo(@RequestHeader("X-Api-Key") String chave,
-      @RequestBody Map<String, String> corpo) {
+  Map<String, String> modo(
+      @RequestHeader("X-Api-Key") String chave, @RequestBody Map<String, String> corpo) {
     if (!apiKey.equals(chave)) {
       throw new SecurityException("chave inválida");
     }

@@ -1,0 +1,14 @@
+{
+  "name": "pulsepass-pacote-4-pdf",
+  "private": true,
+  "type": "module",
+  "description": "Gera o PDF consolidado do Pacote 4 (registro, guia, verificação e documentação dos Pacotes 1 e 2 atualizada)",
+  "scripts": {
+    "pdf": "node build-pdf.mjs"
+  },
+  "dependencies": {
+    "marked": "12.0.2",
+    "mermaid": "11.4.1",
+    "playwright-core": "1.48.2"
+  }
+}

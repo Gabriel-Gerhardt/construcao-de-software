@@ -16,8 +16,12 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /** Inventory Service: catálogo, mapa, lotes, reserva atômica e expiração (módulo 2). */
 @SpringBootApplication
-@Import({OutboxConfig.class, KafkaErrorHandlingConfig.class, SegurancaPadrao.class,
-    ApiExceptionHandler.class})
+@Import({
+  OutboxConfig.class,
+  KafkaErrorHandlingConfig.class,
+  SegurancaPadrao.class,
+  ApiExceptionHandler.class
+})
 public class InventoryApplication {
 
   public static void main(String[] args) {

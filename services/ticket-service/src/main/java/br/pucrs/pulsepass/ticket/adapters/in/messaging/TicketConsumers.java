@@ -24,8 +24,8 @@ public class TicketConsumers {
   private final EmissaoIngressos emissao;
   private final ProjecaoENotificacao projecao;
 
-  public TicketConsumers(EnvelopeParser parser, EmissaoIngressos emissao,
-      ProjecaoENotificacao projecao) {
+  public TicketConsumers(
+      EnvelopeParser parser, EmissaoIngressos emissao, ProjecaoENotificacao projecao) {
     this.parser = parser;
     this.emissao = emissao;
     this.projecao = projecao;

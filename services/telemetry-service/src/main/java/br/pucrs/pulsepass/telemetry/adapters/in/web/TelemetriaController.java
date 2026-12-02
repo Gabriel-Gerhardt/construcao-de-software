@@ -31,7 +31,9 @@ public class TelemetriaController {
   private final ConsultarPaineis paineis;
   private final String grafanaUrl;
 
-  public TelemetriaController(IngerirNavegacao ingerir, ConsultarPaineis paineis,
+  public TelemetriaController(
+      IngerirNavegacao ingerir,
+      ConsultarPaineis paineis,
       @Value("${pulsepass.grafana.url:http://localhost:3000}") String grafanaUrl) {
     this.ingerir = ingerir;
     this.paineis = paineis;
@@ -39,7 +41,9 @@ public class TelemetriaController {
   }
 
   /** Lote de navegação enviado pela SPA. */
-  public record LoteRequest(@NotNull UUID sessaoAnonima, String origem,
+  public record LoteRequest(
+      @NotNull UUID sessaoAnonima,
+      String origem,
       @NotEmpty @Size(max = 50) List<@Valid ItemRequest> eventos) {}
 
   /** Item do lote. */
@@ -47,8 +51,13 @@ public class TelemetriaController {
 
   @PostMapping("/telemetria/eventos")
   ResponseEntity<Map<String, Integer>> ingerir(@Valid @RequestBody LoteRequest r) {
-    int n = ingerir.ingerir(r.sessaoAnonima(), r.origem(), r.eventos().stream()
-        .map(i -> new IngerirNavegacao.Item(i.tipo(), i.eventoId())).toList());
+    int n =
+        ingerir.ingerir(
+            r.sessaoAnonima(),
+            r.origem(),
+            r.eventos().stream()
+                .map(i -> new IngerirNavegacao.Item(i.tipo(), i.eventoId()))
+                .toList());
     return ResponseEntity.accepted().body(Map.of("aceitos", n));
   }
 
@@ -62,7 +71,8 @@ public class TelemetriaController {
   @PreAuthorize("hasAnyRole('ORGANIZADOR','ADMIN')")
   PainelEvento painelEvento(@PathVariable UUID eventoId) {
     UsuarioAtual u = UsuarioAtual.atual();
-    return paineis.painelEvento(eventoId, u.id(), u.papeis().contains("ADMIN"))
+    return paineis
+        .painelEvento(eventoId, u.id(), u.papeis().contains("ADMIN"))
         .orElseThrow(() -> ApiException.naoEncontrado("Evento"));
   }
 

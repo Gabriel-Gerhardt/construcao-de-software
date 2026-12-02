@@ -27,36 +27,48 @@ class IdempotenciaEPagamentoTest {
 
   @Test
   void mesmaChaveConcluidaDevolveRespostaGuardada() {
-    assertThat(PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.CONCLUIDA, 5), "h1",
-        AGORA)).isEqualTo(Decisao.REPETIR_RESPOSTA);
+    assertThat(
+            PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.CONCLUIDA, 5), "h1", AGORA))
+        .isEqualTo(Decisao.REPETIR_RESPOSTA);
   }
 
   @Test
   void mesmaChaveEmAndamentoResponde409() {
-    assertThat(PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.EM_ANDAMENTO, 1), "h1",
-        AGORA)).isEqualTo(Decisao.EM_PROCESSAMENTO);
+    assertThat(
+            PoliticaIdempotencia.decidir(
+                registro("h1", EstadoRegistro.EM_ANDAMENTO, 1), "h1", AGORA))
+        .isEqualTo(Decisao.EM_PROCESSAMENTO);
   }
 
   @Test
   void mesmaChaveComOutroCorpoResponde422() {
-    assertThat(PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.CONCLUIDA, 1), "h2",
-        AGORA)).isEqualTo(Decisao.CORPO_DIFERENTE);
-    assertThat(PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.EM_ANDAMENTO, 1), "h2",
-        AGORA)).isEqualTo(Decisao.CORPO_DIFERENTE);
+    assertThat(
+            PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.CONCLUIDA, 1), "h2", AGORA))
+        .isEqualTo(Decisao.CORPO_DIFERENTE);
+    assertThat(
+            PoliticaIdempotencia.decidir(
+                registro("h1", EstadoRegistro.EM_ANDAMENTO, 1), "h2", AGORA))
+        .isEqualTo(Decisao.CORPO_DIFERENTE);
   }
 
   @Test
   void emAndamentoHaMaisDe30sRetoma() {
-    assertThat(PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.EM_ANDAMENTO, 30), "h1",
-        AGORA)).isEqualTo(Decisao.RETOMAR);
-    assertThat(PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.EM_ANDAMENTO, 29), "h1",
-        AGORA)).isEqualTo(Decisao.EM_PROCESSAMENTO);
+    assertThat(
+            PoliticaIdempotencia.decidir(
+                registro("h1", EstadoRegistro.EM_ANDAMENTO, 30), "h1", AGORA))
+        .isEqualTo(Decisao.RETOMAR);
+    assertThat(
+            PoliticaIdempotencia.decidir(
+                registro("h1", EstadoRegistro.EM_ANDAMENTO, 29), "h1", AGORA))
+        .isEqualTo(Decisao.EM_PROCESSAMENTO);
   }
 
   @Test
   void registroCom24hOuMaisEhIgnorado() {
-    assertThat(PoliticaIdempotencia.decidir(registro("h1", EstadoRegistro.CONCLUIDA, 86_400),
-        "h2", AGORA)).isEqualTo(Decisao.PROCESSAR);
+    assertThat(
+            PoliticaIdempotencia.decidir(
+                registro("h1", EstadoRegistro.CONCLUIDA, 86_400), "h2", AGORA))
+        .isEqualTo(Decisao.PROCESSAR);
   }
 
   @Test

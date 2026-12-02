@@ -46,11 +46,18 @@ public record Lote(
   }
 
   /** Valida o lote contra o evento: a janela não pode terminar depois do início (US10). */
-  public static Lote novo(UUID id, UUID setorId, String nome, long precoCentavos, int quantidade,
-      Instant vendeDe, Instant vendeAte, Instant inicioEvento) {
+  public static Lote novo(
+      UUID id,
+      UUID setorId,
+      String nome,
+      long precoCentavos,
+      int quantidade,
+      Instant vendeDe,
+      Instant vendeAte,
+      Instant inicioEvento) {
     if (vendeAte != null && inicioEvento != null && vendeAte.isAfter(inicioEvento)) {
-      throw new RegraVioladaException("JANELA_APOS_EVENTO",
-          "A janela de vendas deve terminar antes do início do evento");
+      throw new RegraVioladaException(
+          "JANELA_APOS_EVENTO", "A janela de vendas deve terminar antes do início do evento");
     }
     return new Lote(id, setorId, nome, precoCentavos, quantidade, 0, 0, vendeDe, vendeAte, false);
   }

@@ -22,8 +22,8 @@ class InventarioDominioTest {
 
     @Test
     void novoEventoNasceEmRascunhoEPertenceAoOrganizador() {
-      Evento e = Evento.novo(UUID.randomUUID(), ORG, "  Festival  ", AGORA.plusSeconds(3600),
-          AGORA);
+      Evento e =
+          Evento.novo(UUID.randomUUID(), ORG, "  Festival  ", AGORA.plusSeconds(3600), AGORA);
       assertThat(e.estado()).isEqualTo(Evento.Estado.RASCUNHO);
       assertThat(e.nome()).isEqualTo("Festival");
       assertThat(e.pertenceA(ORG)).isTrue();
@@ -51,9 +51,11 @@ class InventarioDominioTest {
       Evento e = rascunho();
       assertThatThrownBy(() -> e.publicar(0, 1))
           .isInstanceOf(RegraVioladaException.class)
-          .extracting(x -> ((RegraVioladaException) x).codigo()).isEqualTo("SEM_MAPA");
+          .extracting(x -> ((RegraVioladaException) x).codigo())
+          .isEqualTo("SEM_MAPA");
       assertThatThrownBy(() -> e.publicar(1, 0))
-          .extracting(x -> ((RegraVioladaException) x).codigo()).isEqualTo("SEM_LOTE");
+          .extracting(x -> ((RegraVioladaException) x).codigo())
+          .isEqualTo("SEM_LOTE");
       e.publicar(1, 1);
       assertThat(e.estado()).isEqualTo(Evento.Estado.PUBLICADO);
       assertThat(e.aceitaReservas()).isTrue();
@@ -119,19 +121,37 @@ class InventarioDominioTest {
     void janelaNaoPodeTerminarDepoisDoEvento() {
       UUID s = UUID.randomUUID();
       Instant inicioEvento = AGORA.plusSeconds(3600);
-      assertThatThrownBy(() -> Lote.novo(UUID.randomUUID(), s, "1º lote", 15000, 500, AGORA,
-          inicioEvento.plusSeconds(1), inicioEvento))
+      assertThatThrownBy(
+              () ->
+                  Lote.novo(
+                      UUID.randomUUID(),
+                      s,
+                      "1º lote",
+                      15000,
+                      500,
+                      AGORA,
+                      inicioEvento.plusSeconds(1),
+                      inicioEvento))
           .isInstanceOf(RegraVioladaException.class);
-      Lote ok = Lote.novo(UUID.randomUUID(), s, "1º lote", 15000, 500, AGORA, inicioEvento,
-          inicioEvento);
+      Lote ok =
+          Lote.novo(UUID.randomUUID(), s, "1º lote", 15000, 500, AGORA, inicioEvento, inicioEvento);
       assertThat(ok.reservados()).isZero();
       assertThat(ok.vendidos()).isZero();
       assertThat(ok.encerrado()).isFalse();
     }
 
     private Lote lote(int qtd, int reservados, int vendidos, boolean encerrado) {
-      return new Lote(UUID.randomUUID(), UUID.randomUUID(), "Lote", 1000, qtd, reservados,
-          vendidos, AGORA.minusSeconds(3600), AGORA.plusSeconds(3600), encerrado);
+      return new Lote(
+          UUID.randomUUID(),
+          UUID.randomUUID(),
+          "Lote",
+          1000,
+          qtd,
+          reservados,
+          vendidos,
+          AGORA.minusSeconds(3600),
+          AGORA.plusSeconds(3600),
+          encerrado);
     }
   }
 
@@ -140,8 +160,9 @@ class InventarioDominioTest {
 
     @Test
     void setorNumeradoGera600Assentos() {
-      Setor s = new Setor(UUID.randomUUID(), UUID.randomUUID(), "Cadeira", Setor.Tipo.NUMERADO,
-          20, 30, 0);
+      Setor s =
+          new Setor(
+              UUID.randomUUID(), UUID.randomUUID(), "Cadeira", Setor.Tipo.NUMERADO, 20, 30, 0);
       assertThat(s.capacidade()).isEqualTo(600);
       List<Setor.Lugar> lugares = s.gerarLugares(UUID::randomUUID);
       assertThat(lugares).hasSize(600);
@@ -152,8 +173,8 @@ class InventarioDominioTest {
 
     @Test
     void setorPistaUsaCapacidade() {
-      Setor s = new Setor(UUID.randomUUID(), UUID.randomUUID(), "Pista", Setor.Tipo.PISTA,
-          5, 5, 2000);
+      Setor s =
+          new Setor(UUID.randomUUID(), UUID.randomUUID(), "Pista", Setor.Tipo.PISTA, 5, 5, 2000);
       assertThat(s.fileiras()).isZero();
       assertThat(s.assentosPorFileira()).isZero();
       List<Setor.Lugar> lugares = s.gerarLugares(UUID::randomUUID);
@@ -176,8 +197,9 @@ class InventarioDominioTest {
           .isInstanceOf(IllegalArgumentException.class);
       assertThatThrownBy(() -> new Setor(null, e, "S", Setor.Tipo.PISTA, 0, 0, 0))
           .isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> new Setor(null, e, "S", Setor.Tipo.PISTA, 0, 0,
-          Setor.CAPACIDADE_MAXIMA + 1)).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(
+              () -> new Setor(null, e, "S", Setor.Tipo.PISTA, 0, 0, Setor.CAPACIDADE_MAXIMA + 1))
+          .isInstanceOf(IllegalArgumentException.class);
     }
   }
 
@@ -203,17 +225,20 @@ class InventarioDominioTest {
     void selecaoInvalida() {
       UUID a = UUID.randomUUID();
       assertThatThrownBy(() -> PoliticaReserva.validarSelecao(List.of()))
-          .extracting(x -> ((RegraVioladaException) x).codigo()).isEqualTo("SELECAO_VAZIA");
+          .extracting(x -> ((RegraVioladaException) x).codigo())
+          .isEqualTo("SELECAO_VAZIA");
       assertThatThrownBy(() -> PoliticaReserva.validarSelecao(null))
           .isInstanceOf(RegraVioladaException.class);
       assertThatThrownBy(() -> PoliticaReserva.validarSelecao(List.of(a, a)))
-          .extracting(x -> ((RegraVioladaException) x).codigo()).isEqualTo("ASSENTO_REPETIDO");
+          .extracting(x -> ((RegraVioladaException) x).codigo())
+          .isEqualTo("ASSENTO_REPETIDO");
       List<UUID> sete = new ArrayList<>();
       for (int i = 0; i < 7; i++) {
         sete.add(UUID.randomUUID());
       }
       assertThatThrownBy(() -> PoliticaReserva.validarSelecao(sete))
-          .extracting(x -> ((RegraVioladaException) x).codigo()).isEqualTo("LIMITE_ASSENTOS");
+          .extracting(x -> ((RegraVioladaException) x).codigo())
+          .isEqualTo("LIMITE_ASSENTOS");
     }
 
     @Test

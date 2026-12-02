@@ -49,8 +49,8 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
 public class IdempotencyFilter extends OncePerRequestFilter {
 
   static final String CABECALHO = "Idempotency-Key";
-  private static final Pattern ROTAS = Pattern.compile(
-      "^/pedidos(/[0-9a-fA-F-]{36}/(pagamento|cancelamento))?/?$");
+  private static final Pattern ROTAS =
+      Pattern.compile("^/pedidos(/[0-9a-fA-F-]{36}/(pagamento|cancelamento))?/?$");
 
   private final IdempotenciaRepositorio repo;
   private final Clock clock;
@@ -66,8 +66,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
   }
 
   @Override
-  protected void doFilterInternal(HttpServletRequest req, HttpServletResponse resp,
-      FilterChain chain) throws ServletException, IOException {
+  protected void doFilterInternal(
+      HttpServletRequest req, HttpServletResponse resp, FilterChain chain)
+      throws ServletException, IOException {
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     if (!(auth instanceof JwtAuthenticationToken)) {
       chain.doFilter(req, resp); // a segurança responde 401
@@ -88,8 +89,8 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     String hash = sha256(escopo, corpo);
     Instant agora = Instant.now(clock);
 
-    if (!repo.reservarChave(usuario, escopo, chave, hash,
-        agora.plus(PoliticaIdempotencia.RETENCAO))) {
+    if (!repo.reservarChave(
+        usuario, escopo, chave, hash, agora.plus(PoliticaIdempotencia.RETENCAO))) {
       Optional<Registro> existente = repo.buscar(usuario, escopo, chave);
       Decisao d = PoliticaIdempotencia.decidir(existente.orElse(null), hash, agora);
       switch (d) {
@@ -107,15 +108,18 @@ public class IdempotencyFilter extends OncePerRequestFilter {
           return;
         }
         case CORPO_DIFERENTE -> {
-          erro(resp, 422, "CHAVE_REUTILIZADA_COM_OUTRO_CORPO",
+          erro(
+              resp,
+              422,
+              "CHAVE_REUTILIZADA_COM_OUTRO_CORPO",
               "Idempotency-Key já usada com outro corpo");
           return;
         }
         case PROCESSAR, RETOMAR -> {
           // Registro vencido ou abandonado: os casos de uso retomam a partir do estado da FSM.
           repo.remover(usuario, escopo, chave);
-          if (!repo.reservarChave(usuario, escopo, chave, hash,
-              agora.plus(PoliticaIdempotencia.RETENCAO))) {
+          if (!repo.reservarChave(
+              usuario, escopo, chave, hash, agora.plus(PoliticaIdempotencia.RETENCAO))) {
             resp.setHeader("Retry-After", "1");
             erro(resp, 409, "EM_PROCESSAMENTO", "Requisição com esta chave em processamento");
             return;
@@ -134,7 +138,11 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     }
     int status = resposta.getStatus();
     if (PoliticaIdempotencia.guardarResposta(status)) {
-      repo.concluir(usuario, escopo, chave, status,
+      repo.concluir(
+          usuario,
+          escopo,
+          chave,
+          status,
           new String(resposta.getContentAsByteArray(), StandardCharsets.UTF_8));
     } else {
       repo.remover(usuario, escopo, chave); // 5xx: o cliente pode tentar de novo
@@ -159,8 +167,9 @@ public class IdempotencyFilter extends OncePerRequestFilter {
     resp.setStatus(status);
     resp.setContentType("application/problem+json");
     resp.setCharacterEncoding("UTF-8");
-    resp.getWriter().write("{\"status\":" + status + ",\"codigo\":\"" + codigo
-        + "\",\"detail\":\"" + msg + "\"}");
+    resp.getWriter()
+        .write(
+            "{\"status\":" + status + ",\"codigo\":\"" + codigo + "\",\"detail\":\"" + msg + "\"}");
   }
 
   /** Permite que o controller leia o corpo já consumido pelo filtro. */

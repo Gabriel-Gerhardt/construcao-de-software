@@ -19,20 +19,37 @@ import org.springframework.stereotype.Service;
 public class ConsultarPaineis {
 
   /** Painel de um evento. */
-  public record PainelEvento(EventoTel evento, Totais totais, FunilView funil,
-      List<VendaLote> lotes, List<PontoMinuto> ultimaHora, Instant geradoEm) {}
+  public record PainelEvento(
+      EventoTel evento,
+      Totais totais,
+      FunilView funil,
+      List<VendaLote> lotes,
+      List<PontoMinuto> ultimaHora,
+      Instant geradoEm) {}
 
   /** Resumo de evento para listas. */
   public record ResumoEvento(EventoTel evento, Totais totais, FunilView funil) {}
 
   /** Painel da plataforma. */
-  public record PainelPlataforma(Totais totais, FunilView funil, long reservasEmAberto,
-      long eventos, long organizadoresAprovados, long organizadoresBloqueados,
-      List<ResumoEvento> topEventos, Instant geradoEm) {}
+  public record PainelPlataforma(
+      Totais totais,
+      FunilView funil,
+      long reservasEmAberto,
+      long eventos,
+      long organizadoresAprovados,
+      long organizadoresBloqueados,
+      List<ResumoEvento> topEventos,
+      Instant geradoEm) {}
 
   /** Funil com taxas calculadas. */
-  public record FunilView(long visualizacoes, long reservas, long pagos, double taxaReserva,
-      double taxaPagamento, double conversao, double ocupacao) {}
+  public record FunilView(
+      long visualizacoes,
+      long reservas,
+      long pagos,
+      double taxaReserva,
+      double taxaPagamento,
+      double conversao,
+      double ocupacao) {}
 
   private final TelemetriaRepositorio repo;
   private final Clock clock;
@@ -50,9 +67,14 @@ public class ConsultarPaineis {
     }
     Instant agora = Instant.now(clock);
     Totais t = repo.totais(eventoId);
-    return Optional.of(new PainelEvento(ev.get(), t, funil(t, ev.get().capacidade()),
-        repo.vendasPorLote(eventoId), repo.serie(eventoId, agora.minus(Duration.ofHours(1))),
-        agora));
+    return Optional.of(
+        new PainelEvento(
+            ev.get(),
+            t,
+            funil(t, ev.get().capacidade()),
+            repo.vendasPorLote(eventoId),
+            repo.serie(eventoId, agora.minus(Duration.ofHours(1))),
+            agora));
   }
 
   public List<ResumoEvento> eventosDoOrganizador(UUID organizadorId) {
@@ -63,13 +85,23 @@ public class ConsultarPaineis {
     Totais t = repo.totaisPlataforma();
     List<EventoTel> eventos = repo.eventos();
     long capacidade = eventos.stream().mapToLong(EventoTel::capacidade).sum();
-    List<ResumoEvento> top = eventos.stream().map(this::resumo)
-        .sorted((a, b) -> Long.compare(b.totais().receitaCentavos(), a.totais().receitaCentavos()))
-        .limit(10).toList();
+    List<ResumoEvento> top =
+        eventos.stream()
+            .map(this::resumo)
+            .sorted(
+                (a, b) -> Long.compare(b.totais().receitaCentavos(), a.totais().receitaCentavos()))
+            .limit(10)
+            .toList();
     long emAberto = Math.max(0, t.reservas() - t.pagos() - t.expirados() - t.liberadas());
-    return new PainelPlataforma(t, funil(t, capacidade), emAberto, eventos.size(),
-        repo.organizadores("OrganizadorAprovado"), repo.organizadores("OrganizadorBloqueado"),
-        top, Instant.now(clock));
+    return new PainelPlataforma(
+        t,
+        funil(t, capacidade),
+        emAberto,
+        eventos.size(),
+        repo.organizadores("OrganizadorAprovado"),
+        repo.organizadores("OrganizadorBloqueado"),
+        top,
+        Instant.now(clock));
   }
 
   private ResumoEvento resumo(EventoTel e) {
@@ -79,7 +111,13 @@ public class ConsultarPaineis {
 
   static FunilView funil(Totais t, long capacidade) {
     Funil f = new Funil(t.visualizacoes(), t.reservas(), t.pagos(), t.ingressos(), capacidade);
-    return new FunilView(t.visualizacoes(), t.reservas(), t.pagos(), f.taxaReserva(),
-        f.taxaPagamento(), f.conversao(), f.ocupacao());
+    return new FunilView(
+        t.visualizacoes(),
+        t.reservas(),
+        t.pagos(),
+        f.taxaReserva(),
+        f.taxaPagamento(),
+        f.conversao(),
+        f.ocupacao());
   }
 }

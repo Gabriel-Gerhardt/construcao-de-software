@@ -20,8 +20,12 @@ import org.springframework.web.client.RestClient;
 
 /** Checkout Service: pedido, FSM, Idempotency-Key, pagamento e Outbox (módulo 3). */
 @SpringBootApplication
-@Import({OutboxConfig.class, KafkaErrorHandlingConfig.class, SegurancaPadrao.class,
-    ApiExceptionHandler.class})
+@Import({
+  OutboxConfig.class,
+  KafkaErrorHandlingConfig.class,
+  SegurancaPadrao.class,
+  ApiExceptionHandler.class
+})
 public class CheckoutApplication {
 
   public static void main(String[] args) {
@@ -39,10 +43,12 @@ public class CheckoutApplication {
   }
 
   @Bean
-  ClientCredentialsTokenProvider tokenProvider(RestClient.Builder builder,
+  ClientCredentialsTokenProvider tokenProvider(
+      RestClient.Builder builder,
       @Value("${pulsepass.service-account.token-uri}") String tokenUri,
       @Value("${pulsepass.service-account.client-id}") String clientId,
-      @Value("${pulsepass.service-account.client-secret}") String secret, Clock clock) {
+      @Value("${pulsepass.service-account.client-secret}") String secret,
+      Clock clock) {
     return new ClientCredentialsTokenProvider(builder, tokenUri, clientId, secret, clock);
   }
 }

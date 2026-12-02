@@ -25,8 +25,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class ValidarIngresso {
 
   /** Resposta ao operador. */
-  public record Resposta(Resultado resultado, UUID ingressoId, String setorAssento,
-      String titular, Instant utilizadoEm) {}
+  public record Resposta(
+      Resultado resultado,
+      UUID ingressoId,
+      String setorAssento,
+      String titular,
+      Instant utilizadoEm) {}
 
   private final IngressoRepositorio repo;
   private final AssinadorEd25519 assinador;
@@ -34,8 +38,12 @@ public class ValidarIngresso {
   private final Clock clock;
   private final MeterRegistry metricas;
 
-  public ValidarIngresso(IngressoRepositorio repo, AssinadorEd25519 assinador,
-      OutboxWriter outbox, Clock clock, MeterRegistry metricas) {
+  public ValidarIngresso(
+      IngressoRepositorio repo,
+      AssinadorEd25519 assinador,
+      OutboxWriter outbox,
+      Clock clock,
+      MeterRegistry metricas) {
     this.repo = repo;
     this.assinador = assinador;
     this.outbox = outbox;
@@ -54,14 +62,21 @@ public class ValidarIngresso {
     boolean assinaturaOk = assinador.verificar(qr);
     Optional<Ingresso> ingresso = assinaturaOk ? repo.buscar(qr.ingressoId()) : Optional.empty();
     // O QR assinado tem que corresponder ao ingresso emitido (mesmo carimbo de tempo).
-    boolean confere = ingresso.map(i -> qr.eventoId().equals(i.eventoId())
-        && qr.conteudo().equals(i.qr())).orElse(false);
+    boolean confere =
+        ingresso
+            .map(i -> qr.eventoId().equals(i.eventoId()) && qr.conteudo().equals(i.qr()))
+            .orElse(false);
     // O vínculo é verificado no evento que o operador está validando (ou no do QR, se ausente);
     // ingresso de outro evento vira INVALIDO (vermelho), não 403.
     UUID eventoDoOperador = eventoSelecionado != null ? eventoSelecionado : qr.eventoId();
     boolean vinculado = repo.operadorVinculado(eventoDoOperador, operadorId);
-    Resultado pre = Validacao.preChecar(assinaturaOk && confere, qr.eventoId(), eventoSelecionado,
-        vinculado, ingresso.map(Ingresso::estado).orElse(null));
+    Resultado pre =
+        Validacao.preChecar(
+            assinaturaOk && confere,
+            qr.eventoId(),
+            eventoSelecionado,
+            vinculado,
+            ingresso.map(Ingresso::estado).orElse(null));
     if (pre != null) {
       return registrar(operadorId, ingresso.orElse(null), qr.eventoId(), pre, null);
     }
@@ -69,26 +84,46 @@ public class ValidarIngresso {
     if (!repo.marcarUtilizado(qr.ingressoId(), agora)) {
       // Outra leitura simultânea venceu: só uma passa (I9).
       Ingresso atual = repo.buscar(qr.ingressoId()).orElseThrow();
-      return registrar(operadorId, atual, qr.eventoId(),
-          atual.estado() == EstadoIngresso.UTILIZADO ? Resultado.JA_UTILIZADO
-              : Resultado.INVALIDO, null);
+      return registrar(
+          operadorId,
+          atual,
+          qr.eventoId(),
+          atual.estado() == EstadoIngresso.UTILIZADO ? Resultado.JA_UTILIZADO : Resultado.INVALIDO,
+          null);
     }
     Ingresso i = ingresso.get();
-    outbox.gravar(new DomainEvent(Topicos.INGRESSOS, i.id().toString(), "IngressoUtilizado",
-        i.id(), 3, i.pedidoId(), Map.of("ingressoId", i.id().toString(),
-        "eventoId", i.eventoId().toString(), "operadorId", operadorId.toString(),
-        "utilizadoEm", agora.toString())));
+    outbox.gravar(
+        new DomainEvent(
+            Topicos.INGRESSOS,
+            i.id().toString(),
+            "IngressoUtilizado",
+            i.id(),
+            3,
+            i.pedidoId(),
+            Map.of(
+                "ingressoId",
+                i.id().toString(),
+                "eventoId",
+                i.eventoId().toString(),
+                "operadorId",
+                operadorId.toString(),
+                "utilizadoEm",
+                agora.toString())));
     return registrar(operadorId, i, i.eventoId(), Resultado.LIBERADO, agora);
   }
 
-  private Resposta registrar(UUID operador, Ingresso i, UUID eventoId, Resultado r,
-      Instant usadoAgora) {
+  private Resposta registrar(
+      UUID operador, Ingresso i, UUID eventoId, Resultado r, Instant usadoAgora) {
     repo.registrarValidacao(UuidV7.gerar(clock), i == null ? null : i.id(), eventoId, operador, r);
     metricas.counter("validacoes_total", "resultado", r.name()).increment();
     if (i == null) {
       return new Resposta(r, null, null, null, null);
     }
-    return new Resposta(r, i.id(), i.setorAssento(), i.titularNome(),
+    return new Resposta(
+        r,
+        i.id(),
+        i.setorAssento(),
+        i.titularNome(),
         usadoAgora != null ? usadoAgora : i.utilizadoEm());
   }
 }

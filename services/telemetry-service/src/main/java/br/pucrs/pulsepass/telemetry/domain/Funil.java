@@ -9,8 +9,8 @@ package br.pucrs.pulsepass.telemetry.domain;
  * @param ingressos ingressos vendidos
  * @param capacidade capacidade total do evento (0 se desconhecida)
  */
-public record Funil(long visualizacoes, long reservas, long pagos, long ingressos,
-    long capacidade) {
+public record Funil(
+    long visualizacoes, long reservas, long pagos, long ingressos, long capacidade) {
 
   /** Reservas / visualizações, em %. */
   public double taxaReserva() {

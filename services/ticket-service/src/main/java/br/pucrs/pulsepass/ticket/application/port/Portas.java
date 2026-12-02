@@ -13,19 +13,43 @@ public final class Portas {
   private Portas() {}
 
   /** Ingresso como lido do banco. */
-  public record Ingresso(UUID id, UUID itemPedidoId, UUID pedidoId, UUID eventoId,
-      UUID titularId, String titularNome, String titularEmail, String setorAssento, String codigo,
-      EstadoIngresso estado, Instant emitidoEm, Instant utilizadoEm, String qr,
+  public record Ingresso(
+      UUID id,
+      UUID itemPedidoId,
+      UUID pedidoId,
+      UUID eventoId,
+      UUID titularId,
+      String titularNome,
+      String titularEmail,
+      String setorAssento,
+      String codigo,
+      EstadoIngresso estado,
+      Instant emitidoEm,
+      Instant utilizadoEm,
+      String qr,
       String caminhoPdf) {}
 
   /** Novo ingresso PENDENTE. */
-  public record NovoIngresso(UUID id, UUID itemPedidoId, UUID pedidoId, UUID eventoId,
-      UUID titularId, String titularNome, String titularEmail, String setorAssento,
+  public record NovoIngresso(
+      UUID id,
+      UUID itemPedidoId,
+      UUID pedidoId,
+      UUID eventoId,
+      UUID titularId,
+      String titularNome,
+      String titularEmail,
+      String setorAssento,
       String codigo) {}
 
   /** Projeção de evento recebida do Inventário. */
-  public record EventoProjecao(UUID eventoId, UUID organizadorId, String nome, Instant inicio,
-      String localNome, String cidade, String estado) {}
+  public record EventoProjecao(
+      UUID eventoId,
+      UUID organizadorId,
+      String nome,
+      Instant inicio,
+      String localNome,
+      String cidade,
+      String estado) {}
 
   /** Job de PDF pendente. */
   public record JobPdf(UUID ingressoId, int tentativas) {}
@@ -51,8 +75,8 @@ public final class Portas {
     /** {@code UPDATE ... SET estado='UTILIZADO' WHERE id=? AND estado='EMITIDO'} (I9). */
     boolean marcarUtilizado(UUID id, Instant quando);
 
-    void registrarValidacao(UUID id, UUID ingressoId, UUID eventoId, UUID operadorId,
-        Resultado resultado);
+    void registrarValidacao(
+        UUID id, UUID ingressoId, UUID eventoId, UUID operadorId, Resultado resultado);
 
     void salvarEvento(EventoProjecao e);
 
@@ -83,8 +107,16 @@ public final class Portas {
   public interface GeradorPdf {
 
     /** Dados impressos no ingresso. */
-    record DadosIngresso(UUID ingressoId, String codigo, String eventoNome, Instant eventoInicio,
-        String local, String setorAssento, String titular, Instant emitidoEm, String qr) {}
+    record DadosIngresso(
+        UUID ingressoId,
+        String codigo,
+        String eventoNome,
+        Instant eventoInicio,
+        String local,
+        String setorAssento,
+        String titular,
+        Instant emitidoEm,
+        String qr) {}
 
     byte[] gerar(DadosIngresso dados);
   }

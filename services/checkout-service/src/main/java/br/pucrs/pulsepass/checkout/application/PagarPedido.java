@@ -45,8 +45,13 @@ public class PagarPedido {
   private final Clock clock;
   private final MeterRegistry metricas;
 
-  public PagarPedido(PedidoRepositorio repo, GatewayPagamento gateway, Inventario inventario,
-      TransicoesPedido transicoes, Clock clock, MeterRegistry metricas) {
+  public PagarPedido(
+      PedidoRepositorio repo,
+      GatewayPagamento gateway,
+      Inventario inventario,
+      TransicoesPedido transicoes,
+      Clock clock,
+      MeterRegistry metricas) {
     this.repo = repo;
     this.gateway = gateway;
     this.inventario = inventario;
@@ -78,19 +83,24 @@ public class PagarPedido {
   /** Reservado → Aguardando + pagamento AUTORIZANDO, ou retoma o pagamento em curso. */
   private Pagamento iniciar(Pedido atual) {
     if (atual.estado() == Pedido.Estado.AGUARDANDO) {
-      return repo.pagamentoAtivo(atual.id()).orElseThrow(
-          () -> ApiException.conflito("EM_PROCESSAMENTO", "Pagamento em processamento"));
+      return repo.pagamentoAtivo(atual.id())
+          .orElseThrow(
+              () -> ApiException.conflito("EM_PROCESSAMENTO", "Pagamento em processamento"));
     }
     Pagamento[] criado = new Pagamento[1];
     try {
-      transicoes.aplicar(atual.id(), p -> {
-        p.iniciarPagamento(transicoes.agora());
-        criado[0] = new Pagamento(UuidV7.gerar(clock), p.id(), Estado.AUTORIZANDO,
-            p.totalCentavos(), null);
-        repo.inserirPagamento(criado[0]);
-        return List.of(transicoes.evento("PagamentoIniciado", p,
-            Map.of("pagamentoId", criado[0].id().toString())));
-      });
+      transicoes.aplicar(
+          atual.id(),
+          p -> {
+            p.iniciarPagamento(transicoes.agora());
+            criado[0] =
+                new Pagamento(
+                    UuidV7.gerar(clock), p.id(), Estado.AUTORIZANDO, p.totalCentavos(), null);
+            repo.inserirPagamento(criado[0]);
+            return List.of(
+                transicoes.evento(
+                    "PagamentoIniciado", p, Map.of("pagamentoId", criado[0].id().toString())));
+          });
     } catch (PrazoEsgotadoException e) {
       throw ApiException.conflito("RESERVA_EXPIRADA", "Sua reserva expirou");
     }
@@ -106,19 +116,21 @@ public class PagarPedido {
     try {
       Pagamento pg = pagamento;
       if (pg.estado() == Estado.AUTORIZANDO) {
-        Resposta r = cartaoFinal == null ? gateway.consultar(pg.id())
-            : gateway.autorizar(pg.id(), pg.valorCentavos(), cartaoFinal);
+        Resposta r =
+            cartaoFinal == null
+                ? gateway.consultar(pg.id())
+                : gateway.autorizar(pg.id(), pg.valorCentavos(), cartaoFinal);
         if (r.resultado() == Resultado.RECUSADO || r.resultado() == Resultado.DESCONHECIDO) {
           return recusar(pedidoId, pg, r.referencia(), r.resultado() == Resultado.RECUSADO);
         }
-        if (!repo.mudarPagamento(pg.id(), Estado.AUTORIZANDO, Estado.AUTORIZADO,
-            r.referencia())) {
+        if (!repo.mudarPagamento(pg.id(), Estado.AUTORIZANDO, Estado.AUTORIZADO, r.referencia())) {
           // A expiração venceu a corrida enquanto autorizávamos: desfaz a autorização.
           cancelarNoGateway(pg.id());
           throw ApiException.conflito("RESERVA_EXPIRADA", "Sua reserva expirou");
         }
-        pg = new Pagamento(pg.id(), pg.pedidoId(), Estado.AUTORIZADO, pg.valorCentavos(),
-            r.referencia());
+        pg =
+            new Pagamento(
+                pg.id(), pg.pedidoId(), Estado.AUTORIZADO, pg.valorCentavos(), r.referencia());
       }
 
       Pedido pedido = repo.buscar(pedidoId).orElseThrow();
@@ -132,16 +144,20 @@ public class PagarPedido {
       }
 
       final Pagamento confirmado = pg;
-      Pedido pago = transicoes.aplicar(pedidoId, p -> {
-        if (p.estado() == Pedido.Estado.PAGO) {
-          return List.of();
-        }
-        if (confirmado.estado() == Estado.AUTORIZADO) {
-          repo.mudarPagamento(confirmado.id(), Estado.AUTORIZADO, Estado.CAPTURADO, null);
-        }
-        p.confirmarPagamento();
-        return List.of(transicoes.pagamentoConfirmado(p, repo.comprador(p.id()).orElse(null)));
-      });
+      Pedido pago =
+          transicoes.aplicar(
+              pedidoId,
+              p -> {
+                if (p.estado() == Pedido.Estado.PAGO) {
+                  return List.of();
+                }
+                if (confirmado.estado() == Estado.AUTORIZADO) {
+                  repo.mudarPagamento(confirmado.id(), Estado.AUTORIZADO, Estado.CAPTURADO, null);
+                }
+                p.confirmarPagamento();
+                return List.of(
+                    transicoes.pagamentoConfirmado(p, repo.comprador(p.id()).orElse(null)));
+              });
       metricas.counter("pedidos_pagos_total").increment();
       return pago;
     } catch (IndisponivelException e) {
@@ -153,20 +169,24 @@ public class PagarPedido {
 
   /** Gateway recusou: Aguardando → Reservado (prazo original mantido), US24. */
   private Pedido recusar(UUID pedidoId, Pagamento pg, String referencia, boolean avisar) {
-    Pedido p = transicoes.aplicar(pedidoId, pedido -> {
-      repo.mudarPagamento(pg.id(), Estado.AUTORIZANDO, Estado.RECUSADO, referencia);
-      if (pedido.estado() != Pedido.Estado.AGUARDANDO) {
-        return List.of();
-      }
-      pedido.registrarRecusa(transicoes.agora());
-      List<DomainEvent> evs = new ArrayList<>();
-      evs.add(transicoes.evento("PagamentoRecusado", pedido,
-          Map.of("pagamentoId", pg.id().toString())));
-      if (pedido.estado() == Pedido.Estado.EXPIRADO) {
-        evs.add(transicoes.evento("PedidoExpirado", pedido, null));
-      }
-      return evs;
-    });
+    Pedido p =
+        transicoes.aplicar(
+            pedidoId,
+            pedido -> {
+              repo.mudarPagamento(pg.id(), Estado.AUTORIZANDO, Estado.RECUSADO, referencia);
+              if (pedido.estado() != Pedido.Estado.AGUARDANDO) {
+                return List.of();
+              }
+              pedido.registrarRecusa(transicoes.agora());
+              List<DomainEvent> evs = new ArrayList<>();
+              evs.add(
+                  transicoes.evento(
+                      "PagamentoRecusado", pedido, Map.of("pagamentoId", pg.id().toString())));
+              if (pedido.estado() == Pedido.Estado.EXPIRADO) {
+                evs.add(transicoes.evento("PedidoExpirado", pedido, null));
+              }
+              return evs;
+            });
     metricas.counter("pagamentos_recusados_total").increment();
     if (avisar) {
       throw new ApiException(402, "PAGAMENTO_RECUSADO", "Pagamento recusado");
@@ -177,16 +197,19 @@ public class PagarPedido {
   /** A reserva expirou antes da confirmação: cancela a autorização; pedido Expirado. */
   private Pedido pagamentoTardio(UUID pedidoId, Pagamento autorizado) {
     cancelarNoGateway(autorizado.id());
-    transicoes.aplicar(pedidoId, p -> {
-      repo.mudarPagamento(autorizado.id(), Estado.AUTORIZADO, Estado.CANCELADO, null);
-      if (p.estado().finalizado()) {
-        return List.of(); // o consumidor de ReservaExpirada já expirou o pedido
-      }
-      p.expirar(Pedido.Motivo.PAGAMENTO_TARDIO);
-      return List.of(transicoes.evento("PedidoExpirado", p, null),
-          transicoes.evento("EstornoSolicitado", p,
-              Map.of("pagamentoId", autorizado.id().toString())));
-    });
+    transicoes.aplicar(
+        pedidoId,
+        p -> {
+          repo.mudarPagamento(autorizado.id(), Estado.AUTORIZADO, Estado.CANCELADO, null);
+          if (p.estado().finalizado()) {
+            return List.of(); // o consumidor de ReservaExpirada já expirou o pedido
+          }
+          p.expirar(Pedido.Motivo.PAGAMENTO_TARDIO);
+          return List.of(
+              transicoes.evento("PedidoExpirado", p, null),
+              transicoes.evento(
+                  "EstornoSolicitado", p, Map.of("pagamentoId", autorizado.id().toString())));
+        });
     metricas.counter("pagamentos_tardios_total").increment();
     throw ApiException.conflito("RESERVA_EXPIRADA", "Sua reserva expirou antes da confirmação");
   }

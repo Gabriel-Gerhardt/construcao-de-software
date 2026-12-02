@@ -34,17 +34,27 @@ public class IngressoController {
   private final ArmazenamentoPdf armazenamento;
   private final ValidarIngresso validar;
 
-  public IngressoController(IngressoRepositorio repo, ArmazenamentoPdf armazenamento,
-      ValidarIngresso validar) {
+  public IngressoController(
+      IngressoRepositorio repo, ArmazenamentoPdf armazenamento, ValidarIngresso validar) {
     this.repo = repo;
     this.armazenamento = armazenamento;
     this.validar = validar;
   }
 
   /** Ingresso na resposta (sem dados de pagamento). */
-  public record IngressoView(UUID id, UUID pedidoId, UUID eventoId, String eventoNome,
-      Instant eventoInicio, String setorAssento, String titular, String codigo, String estado,
-      Instant emitidoEm, Instant utilizadoEm, boolean pdfDisponivel) {}
+  public record IngressoView(
+      UUID id,
+      UUID pedidoId,
+      UUID eventoId,
+      String eventoNome,
+      Instant eventoInicio,
+      String setorAssento,
+      String titular,
+      String codigo,
+      String estado,
+      Instant emitidoEm,
+      Instant utilizadoEm,
+      boolean pdfDisponivel) {}
 
   /** Pedido de validação. */
   public record ValidacaoRequest(@NotNull UUID eventoId, @NotBlank String qr) {}
@@ -64,7 +74,8 @@ public class IngressoController {
     }
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_PDF)
-        .header(HttpHeaders.CONTENT_DISPOSITION,
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
             "attachment; filename=\"ingresso-" + i.codigo() + ".pdf\"")
         .body(armazenamento.ler(i.caminhoPdf()));
   }
@@ -77,7 +88,8 @@ public class IngressoController {
     if (i.qr() == null) {
       throw ApiException.conflito("PDF_PENDENTE", "O ingresso ainda está sendo emitido");
     }
-    return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
+    return ResponseEntity.ok()
+        .contentType(MediaType.IMAGE_PNG)
         .body(GeradorPdfOpenPdf.qrPng(i.qr(), 300));
   }
 
@@ -90,8 +102,8 @@ public class IngressoController {
   @PostMapping("/validacoes")
   @PreAuthorize("hasRole('OPERADOR')")
   ResponseEntity<ValidarIngresso.Resposta> validar(@Valid @RequestBody ValidacaoRequest r) {
-    ValidarIngresso.Resposta resp = validar.validar(UsuarioAtual.atual().id(), r.eventoId(),
-        r.qr());
+    ValidarIngresso.Resposta resp =
+        validar.validar(UsuarioAtual.atual().id(), r.eventoId(), r.qr());
     if (resp.resultado() == br.pucrs.pulsepass.ticket.domain.Validacao.Resultado.NAO_AUTORIZADO) {
       return ResponseEntity.status(403).body(resp);
     }
@@ -102,8 +114,9 @@ public class IngressoController {
   @GetMapping("/operador/ingressos")
   @PreAuthorize("hasRole('OPERADOR')")
   IngressoView porCodigo(@RequestParam String codigo) {
-    Ingresso i = repo.buscarPorCodigo(codigo.trim().toUpperCase(Locale.ROOT))
-        .orElseThrow(() -> ApiException.naoEncontrado("Ingresso"));
+    Ingresso i =
+        repo.buscarPorCodigo(codigo.trim().toUpperCase(Locale.ROOT))
+            .orElseThrow(() -> ApiException.naoEncontrado("Ingresso"));
     if (!repo.operadorVinculado(i.eventoId(), UsuarioAtual.atual().id())) {
       throw ApiException.proibido("Operador não vinculado a este evento");
     }
@@ -120,9 +133,18 @@ public class IngressoController {
 
   private IngressoView view(Ingresso i) {
     var ev = repo.evento(i.eventoId());
-    return new IngressoView(i.id(), i.pedidoId(), i.eventoId(),
-        ev.map(EventoProjecao::nome).orElse("Evento"), ev.map(EventoProjecao::inicio).orElse(null),
-        i.setorAssento(), i.titularNome(), i.codigo(), i.estado().name(), i.emitidoEm(),
-        i.utilizadoEm(), i.caminhoPdf() != null);
+    return new IngressoView(
+        i.id(),
+        i.pedidoId(),
+        i.eventoId(),
+        ev.map(EventoProjecao::nome).orElse("Evento"),
+        ev.map(EventoProjecao::inicio).orElse(null),
+        i.setorAssento(),
+        i.titularNome(),
+        i.codigo(),
+        i.estado().name(),
+        i.emitidoEm(),
+        i.utilizadoEm(),
+        i.caminhoPdf() != null);
   }
 }

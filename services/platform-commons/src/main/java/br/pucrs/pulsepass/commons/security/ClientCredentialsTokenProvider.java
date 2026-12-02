@@ -23,7 +23,10 @@ public class ClientCredentialsTokenProvider {
   private volatile Instant expiraEm = Instant.EPOCH;
 
   public ClientCredentialsTokenProvider(
-      RestClient.Builder builder, String tokenUri, String clientId, String clientSecret,
+      RestClient.Builder builder,
+      String tokenUri,
+      String clientId,
+      String clientSecret,
       Clock clock) {
     this.http = builder.build();
     this.tokenUri = tokenUri;

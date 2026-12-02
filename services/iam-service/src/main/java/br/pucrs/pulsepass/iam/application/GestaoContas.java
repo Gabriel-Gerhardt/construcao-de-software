@@ -41,8 +41,12 @@ public class GestaoContas {
   private final Clock clock;
   private final Duration vidaAccessToken;
 
-  public GestaoContas(IamRepositorio repo, ProvedorIdentidade keycloak, SessaoStore sessoes,
-      OutboxWriter outbox, Clock clock,
+  public GestaoContas(
+      IamRepositorio repo,
+      ProvedorIdentidade keycloak,
+      SessaoStore sessoes,
+      OutboxWriter outbox,
+      Clock clock,
       @Value("${pulsepass.iam.vida-access-token:PT5M}") Duration vidaAccessToken) {
     this.repo = repo;
     this.keycloak = keycloak;
@@ -54,8 +58,8 @@ public class GestaoContas {
 
   /** US05: cliente pede conta de organizador. */
   @Transactional
-  public SolicitacaoOrganizador solicitar(UUID usuarioId, String razaoSocial, String documento,
-      String ip) {
+  public SolicitacaoOrganizador solicitar(
+      UUID usuarioId, String razaoSocial, String documento, String ip) {
     Instant agora = Instant.now(clock);
     Optional<SolicitacaoOrganizador> existente = repo.solicitacao(usuarioId);
     SolicitacaoOrganizador s;
@@ -84,15 +88,17 @@ public class GestaoContas {
 
   /**
    * US06: o admin aprova, recusa ou bloqueia. O papel {@code organizador} é concedido/removido no
-   * Keycloak dentro da transação: se o Keycloak falhar, nada é gravado. Bloqueio encerra as
-   * sessões do usuário e invalida os tokens já emitidos no Gateway.
+   * Keycloak dentro da transação: se o Keycloak falhar, nada é gravado. Bloqueio encerra as sessões
+   * do usuário e invalida os tokens já emitidos no Gateway.
    */
   @Transactional
-  public SolicitacaoOrganizador decidir(UUID admin, UUID usuarioId, Decisao decisao,
-      String motivo, String ip) {
+  public SolicitacaoOrganizador decidir(
+      UUID admin, UUID usuarioId, Decisao decisao, String motivo, String ip) {
     Instant agora = Instant.now(clock);
-    SolicitacaoOrganizador s = repo.solicitacao(usuarioId)
-        .orElseThrow(() -> new RegraIamException("NAO_ENCONTRADO", "Solicitação não encontrada"));
+    SolicitacaoOrganizador s =
+        repo.solicitacao(usuarioId)
+            .orElseThrow(
+                () -> new RegraIamException("NAO_ENCONTRADO", "Solicitação não encontrada"));
     Estado anterior = s.estado();
     Estado novo = s.decidir(decisao, admin, motivo, agora);
     if (!repo.salvar(s, anterior)) {
@@ -114,8 +120,13 @@ public class GestaoContas {
       sessoes.revogarTokensDoUsuario(usuarioId, agora, vidaAccessToken);
       outbox.gravar(evento("OrganizadorBloqueado", usuarioId, dados));
     }
-    repo.auditar(usuarioId, "APROVACAO", "SUCESSO", ip,
-        decisao + " por " + admin + (motivo == null ? "" : ": " + motivo), agora);
+    repo.auditar(
+        usuarioId,
+        "APROVACAO",
+        "SUCESSO",
+        ip,
+        decisao + " por " + admin + (motivo == null ? "" : ": " + motivo),
+        agora);
     return s;
   }
 
@@ -127,10 +138,10 @@ public class GestaoContas {
   public Set<Papel> alterarPapeis(UUID admin, UUID usuarioId, Set<Papel> desejados, String ip) {
     Instant agora = Instant.now(clock);
     Set<Papel> atuais = keycloak.papeis(usuarioId);
-    Set<Papel> alvo = desejados.isEmpty() ? EnumSet.noneOf(Papel.class)
-        : EnumSet.copyOf(desejados);
+    Set<Papel> alvo = desejados.isEmpty() ? EnumSet.noneOf(Papel.class) : EnumSet.copyOf(desejados);
     if (alvo.contains(Papel.ORGANIZADOR) != atuais.contains(Papel.ORGANIZADOR)) {
-      throw new RegraIamException("ORGANIZADOR_VIA_APROVACAO",
+      throw new RegraIamException(
+          "ORGANIZADOR_VIA_APROVACAO",
           "O papel organizador é concedido ou removido pela aprovação de solicitações");
     }
     if (admin.equals(usuarioId) && !alvo.contains(Papel.ADMIN)) {
@@ -157,8 +168,8 @@ public class GestaoContas {
     dados.put("antes", atuais.stream().map(Enum::name).sorted().toList());
     dados.put("depois", alvo.stream().map(Enum::name).sorted().toList());
     outbox.gravar(evento("PapeisAlterados", usuarioId, dados));
-    repo.auditar(usuarioId, "PAPEL", "SUCESSO", ip, "por " + admin + ": " + atuais + " → " + alvo,
-        agora);
+    repo.auditar(
+        usuarioId, "PAPEL", "SUCESSO", ip, "por " + admin + ": " + atuais + " → " + alvo, agora);
     return alvo;
   }
 
@@ -172,7 +183,13 @@ public class GestaoContas {
   }
 
   private DomainEvent evento(String tipo, UUID usuarioId, Map<String, Object> dados) {
-    return new DomainEvent(Topicos.IAM_CONTAS, usuarioId.toString(), tipo, usuarioId,
-        Instant.now(clock).toEpochMilli(), usuarioId, dados);
+    return new DomainEvent(
+        Topicos.IAM_CONTAS,
+        usuarioId.toString(),
+        tipo,
+        usuarioId,
+        Instant.now(clock).toEpochMilli(),
+        usuarioId,
+        dados);
   }
 }

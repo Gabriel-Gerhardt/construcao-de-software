@@ -22,8 +22,8 @@ public class CatalogoController {
   }
 
   @GetMapping("/eventos")
-  List<EventoResumo> listar(@RequestParam(required = false) String q,
-      @RequestParam(required = false) String cidade) {
+  List<EventoResumo> listar(
+      @RequestParam(required = false) String q, @RequestParam(required = false) String cidade) {
     return catalogo.listar(q, cidade);
   }
 

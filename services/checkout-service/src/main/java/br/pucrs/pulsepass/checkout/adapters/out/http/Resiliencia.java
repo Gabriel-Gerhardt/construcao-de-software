@@ -29,13 +29,13 @@ final class Resiliencia {
   }
 
   static <T> T executar(CircuitBreaker cb, Retry retry, ObjectMapper mapper, Supplier<T> chamada) {
-    Supplier<T> decorada = CircuitBreaker.decorateSupplier(cb, Retry.decorateSupplier(retry,
-        chamada));
+    Supplier<T> decorada =
+        CircuitBreaker.decorateSupplier(cb, Retry.decorateSupplier(retry, chamada));
     try {
       return decorada.get();
     } catch (HttpClientErrorException e) {
-      throw new RecusaNegocioException(e.getStatusCode().value(), codigo(mapper, e),
-          e.getStatusText());
+      throw new RecusaNegocioException(
+          e.getStatusCode().value(), codigo(mapper, e), e.getStatusText());
     } catch (CallNotPermittedException e) {
       throw new IndisponivelException("Circuito aberto: " + cb.getName(), e);
     } catch (RestClientException e) {

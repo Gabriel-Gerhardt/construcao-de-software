@@ -8,11 +8,12 @@ public final class Documento {
   /** Remove pontuação e valida CPF (11) ou CNPJ (14). */
   public static String normalizarCnpjOuCpf(String bruto) {
     String d = bruto == null ? "" : bruto.replaceAll("[^0-9]", "");
-    boolean ok = switch (d.length()) {
-      case 11 -> cpfValido(d);
-      case 14 -> cnpjValido(d);
-      default -> false;
-    };
+    boolean ok =
+        switch (d.length()) {
+          case 11 -> cpfValido(d);
+          case 14 -> cnpjValido(d);
+          default -> false;
+        };
     if (!ok) {
       throw new RegraIamException("DOCUMENTO_INVALIDO", "CPF ou CNPJ inválido");
     }

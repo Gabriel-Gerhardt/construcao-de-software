@@ -57,8 +57,18 @@ class EventsTest {
     dados.put("pedidoId", pedido.toString());
     dados.put("vazio", "");
     EventEnvelope env =
-        new EventEnvelope(UUID.randomUUID(), "T", 1, Instant.now(), "p", pedido, 1, pedido, null,
-            null, mapper.valueToTree(dados));
+        new EventEnvelope(
+            UUID.randomUUID(),
+            "T",
+            1,
+            Instant.now(),
+            "p",
+            pedido,
+            1,
+            pedido,
+            null,
+            null,
+            mapper.valueToTree(dados));
     assertThat(env.uuid("pedidoId")).isEqualTo(pedido);
     assertThat(env.uuidOuNulo("vazio")).isNull();
     assertThat(env.uuidOuNulo("inexistente")).isNull();

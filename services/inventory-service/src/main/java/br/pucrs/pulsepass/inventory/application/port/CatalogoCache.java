@@ -5,8 +5,8 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Cache de leitura do catálogo e do mapa (RNF09). O banco continua sendo a fonte da verdade: o cache
- * nunca decide posse de assento (ADR-002). Falha do cache degrada para leitura no banco.
+ * Cache de leitura do catálogo e do mapa (RNF09). O banco continua sendo a fonte da verdade: o
+ * cache nunca decide posse de assento (ADR-002). Falha do cache degrada para leitura no banco.
  */
 public interface CatalogoCache {
 

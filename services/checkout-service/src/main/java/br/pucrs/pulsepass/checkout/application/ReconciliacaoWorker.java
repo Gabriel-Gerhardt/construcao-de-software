@@ -14,8 +14,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Resolve pedidos Aguardando parados há mais de 30 s (timeout do gateway, queda do serviço).
- * Nunca cria nova cobrança: consulta o gateway pelo mesmo {@code pagamentoId} e retoma o fluxo.
+ * Resolve pedidos Aguardando parados há mais de 30 s (timeout do gateway, queda do serviço). Nunca
+ * cria nova cobrança: consulta o gateway pelo mesmo {@code pagamentoId} e retoma o fluxo.
  */
 @Component
 public class ReconciliacaoWorker {
@@ -28,8 +28,11 @@ public class ReconciliacaoWorker {
   private final PagarPedido pagar;
   private final Clock clock;
 
-  public ReconciliacaoWorker(PedidoRepositorio repo, IdempotenciaRepositorio idempotencia,
-      PagarPedido pagar, Clock clock) {
+  public ReconciliacaoWorker(
+      PedidoRepositorio repo,
+      IdempotenciaRepositorio idempotencia,
+      PagarPedido pagar,
+      Clock clock) {
     this.repo = repo;
     this.idempotencia = idempotencia;
     this.pagar = pagar;

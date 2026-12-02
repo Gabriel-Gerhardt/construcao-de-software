@@ -39,16 +39,24 @@ public class ConsultarCatalogo {
     String t = normalizar(termo);
     String c = normalizar(cidade);
     String chave = PREFIXO_CATALOGO + "lista:" + t + ":" + c;
-    EventoResumo[] r = cache.obter(chave, TTL_CATALOGO, EventoResumo[].class,
-        () -> repo.catalogo(t, c, Instant.now(clock)).toArray(EventoResumo[]::new));
+    EventoResumo[] r =
+        cache.obter(
+            chave,
+            TTL_CATALOGO,
+            EventoResumo[].class,
+            () -> repo.catalogo(t, c, Instant.now(clock)).toArray(EventoResumo[]::new));
     return Arrays.asList(r);
   }
 
   /** Detalhe de evento publicado (US15). Rascunhos não aparecem para o público. */
   public EventoDetalhe detalhe(UUID eventoId) {
     String chave = PREFIXO_CATALOGO + "evento:" + eventoId;
-    EventoDetalhe d = cache.obter(chave, TTL_CATALOGO, EventoDetalhe.class,
-        () -> repo.detalhe(eventoId, Instant.now(clock)).orElse(null));
+    EventoDetalhe d =
+        cache.obter(
+            chave,
+            TTL_CATALOGO,
+            EventoDetalhe.class,
+            () -> repo.detalhe(eventoId, Instant.now(clock)).orElse(null));
     if (d == null || "RASCUNHO".equals(d.estado())) {
       throw ApiException.naoEncontrado("Evento");
     }
@@ -57,10 +65,15 @@ public class ConsultarCatalogo {
 
   /** Mapa de assentos do setor (US17). TTL curto: a mudança chega por WebSocket (US20). */
   public List<AssentoView> mapa(UUID eventoId, UUID setorId) {
-    repo.setor(setorId).filter(s -> s.eventoId().equals(eventoId))
+    repo.setor(setorId)
+        .filter(s -> s.eventoId().equals(eventoId))
         .orElseThrow(() -> ApiException.naoEncontrado("Setor"));
-    AssentoView[] r = cache.obter(PREFIXO_MAPA + setorId, TTL_MAPA, AssentoView[].class,
-        () -> repo.assentos(setorId).toArray(AssentoView[]::new));
+    AssentoView[] r =
+        cache.obter(
+            PREFIXO_MAPA + setorId,
+            TTL_MAPA,
+            AssentoView[].class,
+            () -> repo.assentos(setorId).toArray(AssentoView[]::new));
     return Arrays.asList(r);
   }
 

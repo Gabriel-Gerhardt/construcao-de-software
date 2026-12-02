@@ -1,0 +1,69 @@
+# CD (RNF40): a cada merge em main, gera as imagens com a tag do commit e publica no GHCR.
+# Usa apenas o GITHUB_TOKEN do próprio workflow (nenhum segredo versionado).
+# Trivy (RNF24) falha o job se houver vulnerabilidade CRÍTICA com correção disponível.
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  imagens:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        servico:
+          - payment-simulator
+          - inventory-service
+          - checkout-service
+          - ticket-service
+          - iam-service
+          - telemetry-service
+          - realtime-service
+          - api-gateway
+          - frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Nome da imagem (minúsculas)
+        id: nome
+        run: echo "img=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.servico }}" >> "$GITHUB_OUTPUT"
+      - name: Build (serviço Java)
+        if: matrix.servico != 'frontend'
+        uses: docker/build-push-action@v6
+        with:
+          context: services
+          file: services/Dockerfile
+          build-args: MODULO=${{ matrix.servico }}
+          load: true
+          tags: ${{ steps.nome.outputs.img }}:${{ github.sha }}
+      - name: Build (front-end)
+        if: matrix.servico == 'frontend'
+        uses: docker/build-push-action@v6
+        with:
+          context: frontend
+          load: true
+          tags: ${{ steps.nome.outputs.img }}:${{ github.sha }}
+      - name: Trivy (vulnerabilidades críticas)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.nome.outputs.img }}:${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Publica no GHCR (sha e latest)
+        run: |
+          docker tag "${{ steps.nome.outputs.img }}:${{ github.sha }}" "${{ steps.nome.outputs.img }}:latest"
+          docker push "${{ steps.nome.outputs.img }}:${{ github.sha }}"
+          docker push "${{ steps.nome.outputs.img }}:latest"

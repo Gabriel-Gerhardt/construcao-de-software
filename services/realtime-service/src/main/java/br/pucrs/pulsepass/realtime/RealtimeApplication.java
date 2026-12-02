@@ -24,13 +24,19 @@ public class RealtimeApplication {
   @Bean
   SecurityFilterChain seguranca(HttpSecurity http) throws Exception {
     return http.csrf(AbstractHttpConfigurer::disable)
-        .authorizeHttpRequests(a -> a.requestMatchers("/ws/**", "/actuator/health/**",
-            "/actuator/info", "/actuator/prometheus").permitAll().anyRequest().denyAll())
+        .authorizeHttpRequests(
+            a ->
+                a.requestMatchers(
+                        "/ws/**", "/actuator/health/**", "/actuator/info", "/actuator/prometheus")
+                    .permitAll()
+                    .anyRequest()
+                    .denyAll())
         .build();
   }
 
   @Bean
-  JwtDecoder jwtDecoder(@Value("${pulsepass.security.jwk-set-uri}") String jwkSetUri,
+  JwtDecoder jwtDecoder(
+      @Value("${pulsepass.security.jwk-set-uri}") String jwkSetUri,
       @Value("${pulsepass.security.issuer:}") String issuer) {
     return KeycloakJwtSupport.decoder(jwkSetUri, issuer);
   }

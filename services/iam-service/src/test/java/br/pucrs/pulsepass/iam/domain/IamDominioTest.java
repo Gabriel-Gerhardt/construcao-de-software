@@ -29,18 +29,27 @@ class IamDominioTest {
   class Documentos {
 
     @ParameterizedTest
-    @ValueSource(strings = {"11.222.333/0001-81", "11222333000181", "529.982.247-25",
-        "52998224725"})
+    @ValueSource(
+        strings = {"11.222.333/0001-81", "11222333000181", "529.982.247-25", "52998224725"})
     void aceitaCpfECnpjValidos(String d) {
       assertThat(Documento.normalizarCnpjOuCpf(d)).matches("\\d{11}|\\d{14}");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "123", "11.222.333/0001-82", "529.982.247-26", "00000000000",
-        "11111111111111", "abc"})
+    @ValueSource(
+        strings = {
+          "",
+          "123",
+          "11.222.333/0001-82",
+          "529.982.247-26",
+          "00000000000",
+          "11111111111111",
+          "abc"
+        })
     void rejeitaInvalidos(String d) {
       assertThatThrownBy(() -> Documento.normalizarCnpjOuCpf(d))
-          .isInstanceOf(RegraIamException.class).hasMessageContaining("inválido");
+          .isInstanceOf(RegraIamException.class)
+          .hasMessageContaining("inválido");
     }
 
     @Test
@@ -108,11 +117,16 @@ class IamDominioTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"BLOQUEAR,SOLICITADO", "RECUSAR,APROVADO", "APROVAR,APROVADO",
-        "APROVAR,RECUSADO", "BLOQUEAR,RECUSADO"})
+    @CsvSource({
+      "BLOQUEAR,SOLICITADO",
+      "RECUSAR,APROVADO",
+      "APROVAR,APROVADO",
+      "APROVAR,RECUSADO",
+      "BLOQUEAR,RECUSADO"
+    })
     void transicoesInvalidas(Decisao d, Estado origem) {
-      SolicitacaoOrganizador s = new SolicitacaoOrganizador(usuario, "R", "11222333000181",
-          origem, null, null, T0);
+      SolicitacaoOrganizador s =
+          new SolicitacaoOrganizador(usuario, "R", "11222333000181", origem, null, null, T0);
       assertThatThrownBy(() -> s.decidir(d, admin, "motivo", T0))
           .hasFieldOrPropertyWithValue("codigo", "TRANSICAO_INVALIDA");
     }
@@ -152,15 +166,23 @@ class IamDominioTest {
           .isEqualTo(Acao.RECUSAR_SEM_REVOGAR);
       assertThat(PoliticaRefresh.decidir(Situacao.JA_USADA, Duration.ofSeconds(11)))
           .isEqualTo(Acao.REVOGAR_FAMILIA);
-      assertThat(PoliticaRefresh.decidir(Situacao.JA_USADA, null))
-          .isEqualTo(Acao.REVOGAR_FAMILIA);
+      assertThat(PoliticaRefresh.decidir(Situacao.JA_USADA, null)).isEqualTo(Acao.REVOGAR_FAMILIA);
       assertThat(PoliticaRefresh.decidir(Situacao.JA_USADA, Duration.ofSeconds(-1)))
           .isEqualTo(Acao.REVOGAR_FAMILIA);
     }
 
     @ParameterizedTest
-    @CsvSource(value = {"/eventos/1,/eventos/1", "https://mal.example,/", "//mal.example,/",
-        "NULL,/", "'',/", "/a\\b,/", "eventos,/"}, nullValues = "NULL")
+    @CsvSource(
+        value = {
+          "/eventos/1,/eventos/1",
+          "https://mal.example,/",
+          "//mal.example,/",
+          "NULL,/",
+          "'',/",
+          "/a\\b,/",
+          "eventos,/"
+        },
+        nullValues = "NULL")
     void destinoSoRelativo(String entrada, String esperado) {
       assertThat(PoliticaRefresh.destinoSeguro(entrada)).isEqualTo(esperado);
     }

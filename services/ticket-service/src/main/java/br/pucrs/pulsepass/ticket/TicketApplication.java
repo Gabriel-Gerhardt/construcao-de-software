@@ -26,8 +26,12 @@ import org.springframework.security.web.SecurityFilterChain;
 
 /** Ticket Service: emissão de ingressos, PDF, QR assinado, e-mail e validação (módulo 4). */
 @SpringBootApplication
-@Import({OutboxConfig.class, KafkaErrorHandlingConfig.class, SegurancaPadrao.class,
-    ApiExceptionHandler.class})
+@Import({
+  OutboxConfig.class,
+  KafkaErrorHandlingConfig.class,
+  SegurancaPadrao.class,
+  ApiExceptionHandler.class
+})
 public class TicketApplication {
 
   private static final Logger LOG = LoggerFactory.getLogger(TicketApplication.class);
@@ -52,15 +56,17 @@ public class TicketApplication {
    * não invalidem ingressos já emitidos. Nunca é versionada.
    */
   @Bean
-  AssinadorEd25519 assinador(@Value("${pulsepass.qr.semente:}") String semente,
-      @Value("${pulsepass.pdf.diretorio:./dados}") String diretorio) throws IOException {
+  AssinadorEd25519 assinador(
+      @Value("${pulsepass.qr.semente:}") String semente,
+      @Value("${pulsepass.pdf.diretorio:./dados}") String diretorio)
+      throws IOException {
     if (!semente.isBlank()) {
       return AssinadorEd25519.deSemente(Base64.getDecoder().decode(semente.trim()));
     }
     Path arquivo = Path.of(diretorio, "chaves", "qr-ed25519.seed");
     if (Files.exists(arquivo)) {
-      return AssinadorEd25519.deSemente(Base64.getDecoder().decode(
-          Files.readString(arquivo).trim()));
+      return AssinadorEd25519.deSemente(
+          Base64.getDecoder().decode(Files.readString(arquivo).trim()));
     }
     byte[] nova = new byte[32];
     new SecureRandom().nextBytes(nova);

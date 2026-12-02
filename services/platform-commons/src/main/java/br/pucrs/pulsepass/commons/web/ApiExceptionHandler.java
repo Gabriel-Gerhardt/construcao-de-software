@@ -19,8 +19,8 @@ public class ApiExceptionHandler {
 
   @ExceptionHandler(ApiException.class)
   ResponseEntity<ProblemDetail> api(ApiException e) {
-    ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(e.status()),
-        e.getMessage());
+    ProblemDetail pd =
+        ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(e.status()), e.getMessage());
     pd.setProperty("codigo", e.codigo());
     return ResponseEntity.status(e.status()).body(pd);
   }
@@ -45,8 +45,8 @@ public class ApiExceptionHandler {
 
   @ExceptionHandler(IllegalArgumentException.class)
   ResponseEntity<ProblemDetail> argumento(IllegalArgumentException e) {
-    ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY,
-        e.getMessage());
+    ProblemDetail pd =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     pd.setProperty("codigo", "REGRA_VIOLADA");
     LOG.debug("Regra violada: {}", e.getMessage());
     return ResponseEntity.unprocessableEntity().body(pd);

@@ -36,8 +36,12 @@ public final class Validacao {
    * @param estadoAtual estado do ingresso no banco ({@code null} se não existe)
    * @return {@code null} se pode tentar marcar como utilizado; senão o resultado final
    */
-  public static Resultado preChecar(boolean assinaturaValida, UUID eventoDoQr,
-      UUID eventoSelecionado, boolean operadorVinculado, EstadoIngresso estadoAtual) {
+  public static Resultado preChecar(
+      boolean assinaturaValida,
+      UUID eventoDoQr,
+      UUID eventoSelecionado,
+      boolean operadorVinculado,
+      EstadoIngresso estadoAtual) {
     if (!assinaturaValida || estadoAtual == null) {
       return Resultado.INVALIDO;
     }

@@ -31,7 +31,14 @@ public record QrIngresso(UUID ingressoId, UUID eventoId, Instant emitidoEm, byte
 
   /** Texto codificado no QR. */
   public String conteudo() {
-    return VERSAO + "." + ingressoId + "." + eventoId + "." + emitidoEm.toEpochMilli() + "."
+    return VERSAO
+        + "."
+        + ingressoId
+        + "."
+        + eventoId
+        + "."
+        + emitidoEm.toEpochMilli()
+        + "."
         + Base64.getUrlEncoder().withoutPadding().encodeToString(assinatura);
   }
 
@@ -49,8 +56,11 @@ public record QrIngresso(UUID ingressoId, UUID eventoId, Instant emitidoEm, byte
       throw new IllegalArgumentException("Formato de QR desconhecido");
     }
     try {
-      return new QrIngresso(UUID.fromString(p[1]), UUID.fromString(p[2]),
-          Instant.ofEpochMilli(Long.parseLong(p[3])), Base64.getUrlDecoder().decode(p[4]));
+      return new QrIngresso(
+          UUID.fromString(p[1]),
+          UUID.fromString(p[2]),
+          Instant.ofEpochMilli(Long.parseLong(p[3])),
+          Base64.getUrlDecoder().decode(p[4]));
     } catch (RuntimeException e) {
       throw new IllegalArgumentException("QR malformado", e);
     }

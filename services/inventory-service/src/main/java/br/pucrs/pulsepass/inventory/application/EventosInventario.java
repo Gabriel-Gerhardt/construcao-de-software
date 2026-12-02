@@ -38,8 +38,14 @@ final class EventosInventario {
     if (motivo != null) {
       dados.put("motivo", motivo);
     }
-    return new DomainEvent(Topicos.INVENTARIO_RESERVAS, r.id().toString(), tipo, r.id(),
-        r.versao(), r.pedidoId(), dados);
+    return new DomainEvent(
+        Topicos.INVENTARIO_RESERVAS,
+        r.id().toString(),
+        tipo,
+        r.id(),
+        r.versao(),
+        r.pedidoId(),
+        dados);
   }
 
   static DomainEvent eventoPublicado(String tipo, EventoDetalhe e) {
@@ -66,12 +72,12 @@ final class EventosInventario {
                                     "quantidade", l.quantidade(),
                                     "precoCentavos", l.precoCentavos())))
             .toList());
-    return new DomainEvent(Topicos.INVENTARIO_CATALOGO, e.id().toString(), tipo, e.id(), 1, e.id(),
-        dados);
+    return new DomainEvent(
+        Topicos.INVENTARIO_CATALOGO, e.id().toString(), tipo, e.id(), 1, e.id(), dados);
   }
 
-  static DomainEvent operadores(UUID eventoId, UUID organizadorId, String nome,
-      List<Operador> ops) {
+  static DomainEvent operadores(
+      UUID eventoId, UUID organizadorId, String nome, List<Operador> ops) {
     Map<String, Object> dados = new LinkedHashMap<>();
     dados.put("eventoId", eventoId.toString());
     dados.put("organizadorId", organizadorId.toString());
@@ -81,7 +87,13 @@ final class EventosInventario {
         ops.stream()
             .map(o -> Map.of("id", o.id().toString(), "nome", o.nome() == null ? "" : o.nome()))
             .toList());
-    return new DomainEvent(Topicos.INVENTARIO_CATALOGO, eventoId.toString(),
-        "OperadoresAtribuidos", eventoId, System.currentTimeMillis(), eventoId, dados);
+    return new DomainEvent(
+        Topicos.INVENTARIO_CATALOGO,
+        eventoId.toString(),
+        "OperadoresAtribuidos",
+        eventoId,
+        System.currentTimeMillis(),
+        eventoId,
+        dados);
   }
 }

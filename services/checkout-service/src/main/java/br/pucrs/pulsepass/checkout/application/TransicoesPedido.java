@@ -38,8 +38,12 @@ public class TransicoesPedido {
   private final MeterRegistry metricas;
   private final Clock clock;
 
-  public TransicoesPedido(PedidoRepositorio repo, OutboxWriter outbox,
-      PlatformTransactionManager txm, MeterRegistry metricas, Clock clock) {
+  public TransicoesPedido(
+      PedidoRepositorio repo,
+      OutboxWriter outbox,
+      PlatformTransactionManager txm,
+      MeterRegistry metricas,
+      Clock clock) {
     this.repo = repo;
     this.outbox = outbox;
     this.tx = new TransactionTemplate(txm);
@@ -53,24 +57,27 @@ public class TransicoesPedido {
   }
 
   /**
-   * Carrega o pedido, aplica a mutação (que devolve os eventos a publicar) e persiste tudo na
-   * mesma transação.
+   * Carrega o pedido, aplica a mutação (que devolve os eventos a publicar) e persiste tudo na mesma
+   * transação.
    */
   public Pedido aplicar(UUID pedidoId, Function<Pedido, List<DomainEvent>> mutacao) {
     try {
-      return tx.execute(s -> {
-        Pedido p = repo.buscar(pedidoId).orElseThrow(() -> ApiException.naoEncontrado("Pedido"));
-        long antes = p.versao();
-        List<DomainEvent> eventos = mutacao.apply(p);
-        if (p.versao() != antes && !repo.atualizar(p, antes)) {
-          throw ApiException.conflito("CONCORRENCIA", "Pedido alterado por outra operação");
-        }
-        eventos.forEach(outbox::gravar);
-        return p;
-      });
+      return tx.execute(
+          s -> {
+            Pedido p =
+                repo.buscar(pedidoId).orElseThrow(() -> ApiException.naoEncontrado("Pedido"));
+            long antes = p.versao();
+            List<DomainEvent> eventos = mutacao.apply(p);
+            if (p.versao() != antes && !repo.atualizar(p, antes)) {
+              throw ApiException.conflito("CONCORRENCIA", "Pedido alterado por outra operação");
+            }
+            eventos.forEach(outbox::gravar);
+            return p;
+          });
     } catch (TransicaoInvalidaException e) {
-      metricas.counter("fsm_transicao_invalida_total", "de", e.de().name(), "para",
-          e.para().name()).increment();
+      metricas
+          .counter("fsm_transicao_invalida_total", "de", e.de().name(), "para", e.para().name())
+          .increment();
       LOG.info("Transição rejeitada no pedido {}: {}", pedidoId, e.getMessage());
       throw e;
     }
@@ -97,8 +104,8 @@ public class TransicoesPedido {
     if (extras != null) {
       dados.putAll(extras);
     }
-    return new DomainEvent(Topicos.CHECKOUT_PEDIDOS, p.id().toString(), tipo, p.id(), p.versao(),
-        p.id(), dados);
+    return new DomainEvent(
+        Topicos.CHECKOUT_PEDIDOS, p.id().toString(), tipo, p.id(), p.versao(), p.id(), dados);
   }
 
   /** Evento {@code PagamentoConfirmado}: tudo o que o Ticket Service precisa para emitir. */
@@ -107,12 +114,18 @@ public class TransicoesPedido {
     extras.put("titularNome", c == null || c.nome() == null ? "" : c.nome());
     extras.put("titularEmail", c == null || c.email() == null ? "" : c.email());
     extras.put("pagoEm", Instant.now(clock).toString());
-    extras.put("itens", p.itens().stream().map(i -> Map.of(
-        "itemPedidoId", i.id().toString(),
-        "assentoId", i.assentoId().toString(),
-        "loteId", i.loteId().toString(),
-        "descricao", i.descricao(),
-        "precoCentavos", i.precoCentavos())).toList());
+    extras.put(
+        "itens",
+        p.itens().stream()
+            .map(
+                i ->
+                    Map.of(
+                        "itemPedidoId", i.id().toString(),
+                        "assentoId", i.assentoId().toString(),
+                        "loteId", i.loteId().toString(),
+                        "descricao", i.descricao(),
+                        "precoCentavos", i.precoCentavos()))
+            .toList());
     return evento("PagamentoConfirmado", p, extras);
   }
 

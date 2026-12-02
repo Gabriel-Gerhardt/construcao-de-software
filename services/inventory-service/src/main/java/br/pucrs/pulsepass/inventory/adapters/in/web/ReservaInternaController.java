@@ -35,8 +35,11 @@ public class ReservaInternaController {
   }
 
   /** Pedido de reserva. */
-  public record ReservaRequest(@NotNull UUID pedidoId, @NotNull UUID compradorId,
-      @NotNull UUID eventoId, @NotEmpty List<UUID> assentos) {}
+  public record ReservaRequest(
+      @NotNull UUID pedidoId,
+      @NotNull UUID compradorId,
+      @NotNull UUID eventoId,
+      @NotEmpty List<UUID> assentos) {}
 
   /** Confirmação ou liberação. */
   public record AcaoRequest(@NotNull UUID pedidoId, String motivo) {}
@@ -44,8 +47,8 @@ public class ReservaInternaController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   ReservaView reservar(@Valid @RequestBody ReservaRequest r) {
-    return reservar.executar(new ReservarAssentos.Comando(r.pedidoId(), r.compradorId(),
-        r.eventoId(), r.assentos()));
+    return reservar.executar(
+        new ReservarAssentos.Comando(r.pedidoId(), r.compradorId(), r.eventoId(), r.assentos()));
   }
 
   @PostMapping("/{id}/confirmacao")

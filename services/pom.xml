@@ -193,6 +193,14 @@
               <goal>report</goal>
             </goals>
           </execution>
+          <!-- Gate: falha o build se a cobertura de linhas do pacote de domínio ficar abaixo de 70% -->
+          <execution>
+            <id>check</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
         </executions>
         <configuration>
           <rules>

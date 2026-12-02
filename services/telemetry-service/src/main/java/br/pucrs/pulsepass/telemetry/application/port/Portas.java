@@ -13,20 +13,33 @@ public final class Portas {
   private Portas() {}
 
   /** Evento do catálogo projetado. */
-  public record EventoTel(UUID eventoId, UUID organizadorId, String nome, Instant inicio,
-      int capacidade, String estado) {}
+  public record EventoTel(
+      UUID eventoId,
+      UUID organizadorId,
+      String nome,
+      Instant inicio,
+      int capacidade,
+      String estado) {}
 
   /** Totais de um evento. */
-  public record Totais(long visualizacoes, long checkouts, long reservas, long pagos,
-      long ingressos, long expirados, long liberadas, long checkins, long receitaCentavos) {}
+  public record Totais(
+      long visualizacoes,
+      long checkouts,
+      long reservas,
+      long pagos,
+      long ingressos,
+      long expirados,
+      long liberadas,
+      long checkins,
+      long receitaCentavos) {}
 
   /** Ponto da série por minuto. */
-  public record PontoMinuto(Instant minuto, long visualizacoes, long reservas, long pagos,
-      long receitaCentavos) {}
+  public record PontoMinuto(
+      Instant minuto, long visualizacoes, long reservas, long pagos, long receitaCentavos) {}
 
   /** Vendas por lote. */
-  public record VendaLote(UUID loteId, String nome, int quantidade, long vendidos,
-      long receitaCentavos) {}
+  public record VendaLote(
+      UUID loteId, String nome, int quantidade, long vendidos, long receitaCentavos) {}
 
   /** Publicação direta da navegação no Kafka (documento 3, seção 3.2.1: sem Outbox). */
   public interface PublicadorNavegacao {

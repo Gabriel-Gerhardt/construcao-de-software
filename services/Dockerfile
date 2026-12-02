@@ -16,7 +16,7 @@ COPY realtime-service realtime-service
 COPY api-gateway api-gateway
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -ntp -q -pl ${MODULO} -am package -DskipTests -Dspotless.check.skip=true -Dcheckstyle.skip=true \
- && cp ${MODULO}/target/${MODULO}-*.jar /app.jar
+ && cp ${MODULO}/target/app.jar /app.jar
 
 # Estágio 2: só o JRE, usuário sem privilégios.
 FROM eclipse-temurin:21-jre-alpine
@@ -26,6 +26,6 @@ WORKDIR /app
 COPY --from=build /app.jar app.jar
 EXPOSE 8080
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError"
-HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=10 \
-  CMD wget -qO- http://localhost:8080/actuator/health/readiness | grep -q UP || exit 1
+HEALTHCHECK --interval=10s --timeout=5s --start-period=240s --retries=30 \
+  CMD wget -qO- http://127.0.0.1:8080/actuator/health/readiness | grep -q UP || exit 1
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

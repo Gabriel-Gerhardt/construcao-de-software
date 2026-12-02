@@ -39,15 +39,25 @@ public class IngerirNavegacao {
       throw new IllegalArgumentException("sessaoAnonima e eventoId são obrigatórios");
     }
     Instant agora = Instant.now(clock);
-    List<DomainEvent> eventos = itens.stream().map(i -> {
-      Map<String, Object> dados = new LinkedHashMap<>();
-      dados.put("eventoId", i.eventoId().toString());
-      dados.put("sessaoAnonima", sessaoAnonima.toString());
-      dados.put("origem", origem == null || origem.isBlank() ? "spa" : origem);
-      dados.put("visualizadoEm", agora.toString());
-      return new DomainEvent(Topicos.TELEMETRIA_NAVEGACAO, i.eventoId().toString(), i.tipo(),
-          i.eventoId(), 0, i.eventoId(), dados);
-    }).toList();
+    List<DomainEvent> eventos =
+        itens.stream()
+            .map(
+                i -> {
+                  Map<String, Object> dados = new LinkedHashMap<>();
+                  dados.put("eventoId", i.eventoId().toString());
+                  dados.put("sessaoAnonima", sessaoAnonima.toString());
+                  dados.put("origem", origem == null || origem.isBlank() ? "spa" : origem);
+                  dados.put("visualizadoEm", agora.toString());
+                  return new DomainEvent(
+                      Topicos.TELEMETRIA_NAVEGACAO,
+                      i.eventoId().toString(),
+                      i.tipo(),
+                      i.eventoId(),
+                      0,
+                      i.eventoId(),
+                      dados);
+                })
+            .toList();
     publicador.publicar(eventos);
     metricas.counter("telemetria_navegacao_recebidos_total").increment(eventos.size());
     return eventos.size();

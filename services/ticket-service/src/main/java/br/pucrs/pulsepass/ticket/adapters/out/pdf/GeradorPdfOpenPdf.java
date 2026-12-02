@@ -31,10 +31,12 @@ import org.springframework.stereotype.Component;
 public class GeradorPdfOpenPdf implements GeradorPdf {
 
   private static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
-  private static final DateTimeFormatter DATA = DateTimeFormatter
-      .ofPattern("dd/MM/yyyy 'às' HH:mm", Locale.forLanguageTag("pt-BR")).withZone(FUSO);
-  private static final DateTimeFormatter CARIMBO = DateTimeFormatter
-      .ofPattern("dd/MM/yyyy HH:mm:ss.SSS (z)", Locale.forLanguageTag("pt-BR")).withZone(FUSO);
+  private static final DateTimeFormatter DATA =
+      DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm", Locale.forLanguageTag("pt-BR"))
+          .withZone(FUSO);
+  private static final DateTimeFormatter CARIMBO =
+      DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss.SSS (z)", Locale.forLanguageTag("pt-BR"))
+          .withZone(FUSO);
 
   @Override
   public byte[] gerar(DadosIngresso d) {
@@ -68,12 +70,16 @@ public class GeradorPdfOpenPdf implements GeradorPdf {
       qr.setAlignment(Element.ALIGN_CENTER);
       doc.add(qr);
 
-      Paragraph carimbo = new Paragraph("Emitido em " + CARIMBO.format(d.emitidoEm())
-          + " · UTC " + d.emitidoEm(), pequeno);
+      Paragraph carimbo =
+          new Paragraph(
+              "Emitido em " + CARIMBO.format(d.emitidoEm()) + " · UTC " + d.emitidoEm(), pequeno);
       carimbo.setAlignment(Element.ALIGN_CENTER);
       doc.add(carimbo);
-      Paragraph aviso = new Paragraph("Ingresso de uso único. O QR Code é assinado digitalmente "
-          + "(Ed25519); cópias são recusadas após a primeira leitura.", pequeno);
+      Paragraph aviso =
+          new Paragraph(
+              "Ingresso de uso único. O QR Code é assinado digitalmente "
+                  + "(Ed25519); cópias são recusadas após a primeira leitura.",
+              pequeno);
       aviso.setAlignment(Element.ALIGN_CENTER);
       doc.add(aviso);
     } catch (IOException e) {
@@ -87,9 +93,18 @@ public class GeradorPdfOpenPdf implements GeradorPdf {
   /** Renderiza o texto em PNG de QR Code (também usado pela API para exibir na SPA). */
   public static byte[] qrPng(String texto, int tamanho) {
     try {
-      BitMatrix m = new QRCodeWriter().encode(texto, BarcodeFormat.QR_CODE, tamanho, tamanho,
-          Map.of(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M,
-              EncodeHintType.MARGIN, 1));
+      BitMatrix m =
+          new QRCodeWriter()
+              .encode(
+                  texto,
+                  BarcodeFormat.QR_CODE,
+                  tamanho,
+                  tamanho,
+                  Map.of(
+                      EncodeHintType.ERROR_CORRECTION,
+                      ErrorCorrectionLevel.M,
+                      EncodeHintType.MARGIN,
+                      1));
       ByteArrayOutputStream png = new ByteArrayOutputStream();
       MatrixToImageWriter.writeToStream(m, "PNG", png);
       return png.toByteArray();

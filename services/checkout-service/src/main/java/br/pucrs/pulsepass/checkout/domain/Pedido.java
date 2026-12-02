@@ -59,8 +59,17 @@ public final class Pedido {
   private long versao;
   private List<Item> itens;
 
-  public Pedido(UUID id, UUID compradorId, UUID eventoId, UUID reservaId, Estado estado,
-      Motivo motivo, long totalCentavos, Instant expiraEm, long versao, List<Item> itens) {
+  public Pedido(
+      UUID id,
+      UUID compradorId,
+      UUID eventoId,
+      UUID reservaId,
+      Estado estado,
+      Motivo motivo,
+      long totalCentavos,
+      Instant expiraEm,
+      long versao,
+      List<Item> itens) {
     if (id == null || compradorId == null || eventoId == null || estado == null) {
       throw new IllegalArgumentException("id, comprador, evento e estado são obrigatórios");
     }
@@ -81,8 +90,7 @@ public final class Pedido {
     if (quantidadeAssentos < 1 || quantidadeAssentos > MAXIMO_ITENS) {
       throw new IllegalArgumentException("Um pedido tem de 1 a " + MAXIMO_ITENS + " assentos");
     }
-    return new Pedido(id, compradorId, eventoId, null, Estado.CRIADO, null, 0, null, 0,
-        List.of());
+    return new Pedido(id, compradorId, eventoId, null, Estado.CRIADO, null, 0, null, 0, List.of());
   }
 
   // ----------------------------------------------------------------- transições
@@ -134,13 +142,14 @@ public final class Pedido {
       throw new IllegalArgumentException("motivo é obrigatório");
     }
     exigirNaoFinal(Estado.EXPIRADO);
-    boolean valido = switch (motivo) {
-      case FALHA_RESERVA -> estado == Estado.CRIADO;
-      case CANCELADO_USUARIO -> estado == Estado.RESERVADO || estado == Estado.CRIADO;
-      case TIMEOUT -> estado == Estado.RESERVADO || estado == Estado.AGUARDANDO
-          || estado == Estado.CRIADO;
-      case PAGAMENTO_TARDIO -> estado == Estado.AGUARDANDO;
-    };
+    boolean valido =
+        switch (motivo) {
+          case FALHA_RESERVA -> estado == Estado.CRIADO;
+          case CANCELADO_USUARIO -> estado == Estado.RESERVADO || estado == Estado.CRIADO;
+          case TIMEOUT ->
+              estado == Estado.RESERVADO || estado == Estado.AGUARDANDO || estado == Estado.CRIADO;
+          case PAGAMENTO_TARDIO -> estado == Estado.AGUARDANDO;
+        };
     if (!valido) {
       throw new TransicaoInvalidaException(estado, Estado.EXPIRADO);
     }

@@ -30,8 +30,8 @@ public class RedisCatalogoCache implements CatalogoCache {
   private final Counter acertos;
   private final Counter falhas;
 
-  public RedisCatalogoCache(StringRedisTemplate redis, ObjectMapper mapper,
-      MeterRegistry registry) {
+  public RedisCatalogoCache(
+      StringRedisTemplate redis, ObjectMapper mapper, MeterRegistry registry) {
     this.redis = redis;
     this.mapper = mapper;
     this.acertos = registry.counter("catalogo_cache_total", "resultado", "acerto");

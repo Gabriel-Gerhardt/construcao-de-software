@@ -18,8 +18,8 @@ import org.springframework.util.backoff.ExponentialBackOff;
  * Política de erros dos consumidores (RNF08, documento 3, seção 3.8):
  *
  * <ul>
- *   <li>erro transitório: 3 novas tentativas com backoff 1 s, 2 s, 4 s, parando a partição (preserva
- *       a ordem);
+ *   <li>erro transitório: 3 novas tentativas com backoff 1 s, 2 s, 4 s, parando a partição
+ *       (preserva a ordem);
  *   <li>erro permanente (JSON inválido, regra violada): direto para a DLQ;
  *   <li>após as tentativas: publica em {@code <tópico>.dlq} com cabeçalhos de diagnóstico e segue.
  * </ul>

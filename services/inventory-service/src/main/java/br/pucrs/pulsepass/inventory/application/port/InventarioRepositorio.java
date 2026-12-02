@@ -19,8 +19,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Porta de persistência do Inventário. As operações de reserva são {@code UPDATE}s condicionais:
- * a decisão de posse do assento acontece no PostgreSQL (ADR-002), nunca em memória.
+ * Porta de persistência do Inventário. As operações de reserva são {@code UPDATE}s condicionais: a
+ * decisão de posse do assento acontece no PostgreSQL (ADR-002), nunca em memória.
  */
 public interface InventarioRepositorio {
 
@@ -79,8 +79,8 @@ public interface InventarioRepositorio {
   boolean reservarNoLote(UUID loteId, int n);
 
   /** Insere a reserva com {@code expira_em = now() + 10 min} pelo relógio do banco. */
-  ReservaView inserirReserva(UUID id, UUID pedidoId, UUID compradorId, UUID eventoId,
-      List<NovoItem> itens);
+  ReservaView inserirReserva(
+      UUID id, UUID pedidoId, UUID compradorId, UUID eventoId, List<NovoItem> itens);
 
   /** Confirma só se {@code ATIVA AND now() < expira_em} (invariante I3). */
   boolean confirmar(UUID reservaId, UUID pedidoId);

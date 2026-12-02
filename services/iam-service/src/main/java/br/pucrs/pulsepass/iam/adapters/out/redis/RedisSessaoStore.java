@@ -63,10 +63,10 @@ public class RedisSessaoStore implements SessaoStore {
   }
 
   @Override
-  public void marcarUsada(String id, String familia, UUID usuarioId, Instant quando,
-      Duration ttl) {
-    redis.opsForValue().set("iam:sessao-usada:" + id,
-        json(new UsoAnterior(familia, usuarioId, quando)), ttl);
+  public void marcarUsada(String id, String familia, UUID usuarioId, Instant quando, Duration ttl) {
+    redis
+        .opsForValue()
+        .set("iam:sessao-usada:" + id, json(new UsoAnterior(familia, usuarioId, quando)), ttl);
   }
 
   @Override
@@ -96,8 +96,12 @@ public class RedisSessaoStore implements SessaoStore {
 
   @Override
   public void revogarTokensDoUsuario(UUID usuarioId, Instant desde, Duration ttl) {
-    redis.opsForValue().set("iam:revogado-usuario:" + usuarioId,
-        Long.toString(desde.getEpochSecond()), ttl.plusSeconds(30));
+    redis
+        .opsForValue()
+        .set(
+            "iam:revogado-usuario:" + usuarioId,
+            Long.toString(desde.getEpochSecond()),
+            ttl.plusSeconds(30));
   }
 
   private String json(Object o) {

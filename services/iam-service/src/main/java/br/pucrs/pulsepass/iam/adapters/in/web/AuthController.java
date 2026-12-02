@@ -29,44 +29,50 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
   static final String COOKIE = "PP_SESSAO";
+
   /** Cabeçalho exigido em POST: força pré-voo CORS e barra CSRF por formulário. */
   static final String CABECALHO_CSRF = "X-Requested-With";
 
   private final AutenticacaoBff bff;
   private final boolean cookieSeguro;
 
-  public AuthController(AutenticacaoBff bff,
-      @Value("${pulsepass.iam.cookie-seguro:true}") boolean cookieSeguro) {
+  public AuthController(
+      AutenticacaoBff bff, @Value("${pulsepass.iam.cookie-seguro:true}") boolean cookieSeguro) {
     this.bff = bff;
     this.cookieSeguro = cookieSeguro;
   }
 
   /** Resposta do refresh (sem refresh token). */
-  public record TokenResponse(String accessToken, java.time.Instant expiraEm,
-      AutenticacaoBff.UsuarioView usuario) {}
+  public record TokenResponse(
+      String accessToken, java.time.Instant expiraEm, AutenticacaoBff.UsuarioView usuario) {}
 
   @GetMapping("/auth/login")
   ResponseEntity<Void> login(@RequestParam(required = false) String destino) {
     return ResponseEntity.status(HttpStatus.FOUND)
-        .location(URI.create(bff.iniciarLogin(destino))).build();
+        .location(URI.create(bff.iniciarLogin(destino)))
+        .build();
   }
 
   @GetMapping("/auth/callback")
-  ResponseEntity<Void> callback(@RequestParam(required = false) String code,
+  ResponseEntity<Void> callback(
+      @RequestParam(required = false) String code,
       @RequestParam(required = false) String state,
-      @RequestParam(required = false) String error, HttpServletRequest req) {
+      @RequestParam(required = false) String error,
+      HttpServletRequest req) {
     try {
       AutenticacaoBff.Callback c = bff.concluirLogin(code, state, error, ip(req));
       return ResponseEntity.status(HttpStatus.FOUND)
           .header(HttpHeaders.SET_COOKIE, cookie(c.sessaoId(), PoliticaRefresh.DURACAO_SESSAO))
-          .location(URI.create(c.destino())).build();
+          .location(URI.create(c.destino()))
+          .build();
     } catch (SessaoInvalidaException e) {
       return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/?erroLogin=1")).build();
     }
   }
 
   @PostMapping("/auth/refresh")
-  ResponseEntity<?> refresh(@CookieValue(name = COOKIE, required = false) String sessao,
+  ResponseEntity<?> refresh(
+      @CookieValue(name = COOKIE, required = false) String sessao,
       @RequestHeader(name = CABECALHO_CSRF, required = false) String csrf,
       HttpServletRequest req) {
     if (csrf == null) {
@@ -82,12 +88,14 @@ public class AuthController {
       ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
       p.setProperty("codigo", "SESSAO_INVALIDA");
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-          .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO)).body(p);
+          .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO))
+          .body(p);
     }
   }
 
   @PostMapping("/auth/logout")
-  ResponseEntity<?> logout(@CookieValue(name = COOKIE, required = false) String sessao,
+  ResponseEntity<?> logout(
+      @CookieValue(name = COOKIE, required = false) String sessao,
       @RequestHeader(name = CABECALHO_CSRF, required = false) String csrf,
       HttpServletRequest req) {
     if (csrf == null) {
@@ -95,17 +103,25 @@ public class AuthController {
     }
     bff.sair(sessao, ip(req));
     return ResponseEntity.noContent()
-        .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO)).build();
+        .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO))
+        .build();
   }
 
   private String cookie(String valor, Duration vida) {
-    return ResponseCookie.from(COOKIE, valor).httpOnly(true).secure(cookieSeguro)
-        .sameSite("Strict").path("/auth").maxAge(vida).build().toString();
+    return ResponseCookie.from(COOKIE, valor)
+        .httpOnly(true)
+        .secure(cookieSeguro)
+        .sameSite("Strict")
+        .path("/auth")
+        .maxAge(vida)
+        .build()
+        .toString();
   }
 
   private static ResponseEntity<ProblemDetail> semCabecalho() {
-    ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
-        "Cabeçalho " + CABECALHO_CSRF + " obrigatório");
+    ProblemDetail p =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.FORBIDDEN, "Cabeçalho " + CABECALHO_CSRF + " obrigatório");
     p.setProperty("codigo", "CSRF");
     return ResponseEntity.status(HttpStatus.FORBIDDEN).body(p);
   }

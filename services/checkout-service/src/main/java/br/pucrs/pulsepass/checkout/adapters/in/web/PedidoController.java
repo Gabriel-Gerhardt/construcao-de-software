@@ -39,8 +39,11 @@ public class PedidoController {
   private final CancelarEExpirar cancelar;
   private final PedidoRepositorio repo;
 
-  public PedidoController(CriarPedidoComReserva criar, PagarPedido pagar,
-      CancelarEExpirar cancelar, PedidoRepositorio repo) {
+  public PedidoController(
+      CriarPedidoComReserva criar,
+      PagarPedido pagar,
+      CancelarEExpirar cancelar,
+      PedidoRepositorio repo) {
     this.criar = criar;
     this.pagar = pagar;
     this.cancelar = cancelar;
@@ -57,17 +60,25 @@ public class PedidoController {
   public record ItemView(UUID id, UUID assentoId, String descricao, long precoCentavos) {}
 
   /** Pedido na resposta. */
-  public record PedidoView(UUID id, UUID eventoId, String estado, String motivoExpiracao,
-      long totalCentavos, Instant expiraEm, UUID reservaId, List<ItemView> itens,
+  public record PedidoView(
+      UUID id,
+      UUID eventoId,
+      String estado,
+      String motivoExpiracao,
+      long totalCentavos,
+      Instant expiraEm,
+      UUID reservaId,
+      List<ItemView> itens,
       String ultimoPagamento) {}
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  PedidoView criar(@RequestHeader(IdempotencyFilter.CABECALHO) String chave,
-      @Valid @RequestBody NovoPedido r) {
+  PedidoView criar(
+      @RequestHeader(IdempotencyFilter.CABECALHO) String chave, @Valid @RequestBody NovoPedido r) {
     UsuarioAtual u = UsuarioAtual.atual();
-    return view(criar.executar(new Comprador(u.id(), u.nome(), u.email()), r.eventoId(),
-        r.assentos(), chave));
+    return view(
+        criar.executar(
+            new Comprador(u.id(), u.nome(), u.email()), r.eventoId(), r.assentos(), chave));
   }
 
   @GetMapping
@@ -95,13 +106,19 @@ public class PedidoController {
   }
 
   private PedidoView view(Pedido p) {
-    String ultimo = repo.ultimoPagamento(p.id()).map(Pagamento::estado).map(Enum::name)
-        .orElse(null);
-    return new PedidoView(p.id(), p.eventoId(), p.estado().name(),
-        p.motivo() == null ? null : p.motivo().name(), p.totalCentavos(), p.expiraEm(),
+    String ultimo =
+        repo.ultimoPagamento(p.id()).map(Pagamento::estado).map(Enum::name).orElse(null);
+    return new PedidoView(
+        p.id(),
+        p.eventoId(),
+        p.estado().name(),
+        p.motivo() == null ? null : p.motivo().name(),
+        p.totalCentavos(),
+        p.expiraEm(),
         p.reservaId(),
-        p.itens().stream().map(i -> new ItemView(i.id(), i.assentoId(), i.descricao(),
-            i.precoCentavos())).toList(),
+        p.itens().stream()
+            .map(i -> new ItemView(i.id(), i.assentoId(), i.descricao(), i.precoCentavos()))
+            .toList(),
         ultimo);
   }
 }

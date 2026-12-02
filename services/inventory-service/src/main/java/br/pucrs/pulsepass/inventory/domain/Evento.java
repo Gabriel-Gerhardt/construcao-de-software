@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Evento (show, jogo, festival). Ciclo de vida RASCUNHO → PUBLICADO → ENCERRADO (documento 2,
- * seção 2.3.1). Domínio puro, sem dependência de framework (RNF34).
+ * Evento (show, jogo, festival). Ciclo de vida RASCUNHO → PUBLICADO → ENCERRADO (documento 2, seção
+ * 2.3.1). Domínio puro, sem dependência de framework (RNF34).
  */
 public final class Evento {
 
@@ -40,8 +40,8 @@ public final class Evento {
   }
 
   /** Novo evento sempre nasce em Rascunho e no futuro (US09). */
-  public static Evento novo(UUID id, UUID organizadorId, String nome, Instant inicio,
-      Instant agora) {
+  public static Evento novo(
+      UUID id, UUID organizadorId, String nome, Instant inicio, Instant agora) {
     if (!inicio.isAfter(agora)) {
       throw new IllegalArgumentException("o evento deve começar no futuro");
     }
@@ -55,8 +55,8 @@ public final class Evento {
   /** Mapa e lotes só podem ser alterados em Rascunho. */
   public void exigirEditavel() {
     if (estado != Estado.RASCUNHO) {
-      throw new RegraVioladaException("EVENTO_NAO_EDITAVEL",
-          "Setores só podem ser alterados com o evento em Rascunho");
+      throw new RegraVioladaException(
+          "EVENTO_NAO_EDITAVEL", "Setores só podem ser alterados com o evento em Rascunho");
     }
   }
 
@@ -68,11 +68,12 @@ public final class Evento {
    */
   public void publicar(int setores, int lotes) {
     if (estado != Estado.RASCUNHO) {
-      throw new RegraVioladaException("EVENTO_NAO_EDITAVEL", "Só eventos em Rascunho são publicados");
+      throw new RegraVioladaException(
+          "EVENTO_NAO_EDITAVEL", "Só eventos em Rascunho são publicados");
     }
     if (setores == 0) {
-      throw new RegraVioladaException("SEM_MAPA",
-          "Cadastre ao menos um setor (mapa de assentos) antes de publicar");
+      throw new RegraVioladaException(
+          "SEM_MAPA", "Cadastre ao menos um setor (mapa de assentos) antes de publicar");
     }
     if (lotes == 0) {
       throw new RegraVioladaException("SEM_LOTE", "Cadastre ao menos um lote antes de publicar");
@@ -82,7 +83,8 @@ public final class Evento {
 
   public void encerrar() {
     if (estado != Estado.PUBLICADO) {
-      throw new RegraVioladaException("EVENTO_NAO_PUBLICADO", "Só eventos publicados são encerrados");
+      throw new RegraVioladaException(
+          "EVENTO_NAO_PUBLICADO", "Só eventos publicados são encerrados");
     }
     estado = Estado.ENCERRADO;
   }

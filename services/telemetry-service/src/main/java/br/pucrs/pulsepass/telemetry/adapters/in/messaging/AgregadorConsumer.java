@@ -21,9 +21,16 @@ public class AgregadorConsumer {
     this.metricas = metricas;
   }
 
-  @KafkaListener(groupId = AgregarEventos.GRUPO, topics = {Topicos.TELEMETRIA_NAVEGACAO,
-      Topicos.INVENTARIO_CATALOGO, Topicos.INVENTARIO_RESERVAS, Topicos.CHECKOUT_PEDIDOS,
-      Topicos.INGRESSOS, Topicos.IAM_CONTAS})
+  @KafkaListener(
+      groupId = AgregarEventos.GRUPO,
+      topics = {
+        Topicos.TELEMETRIA_NAVEGACAO,
+        Topicos.INVENTARIO_CATALOGO,
+        Topicos.INVENTARIO_RESERVAS,
+        Topicos.CHECKOUT_PEDIDOS,
+        Topicos.INGRESSOS,
+        Topicos.IAM_CONTAS
+      })
   public void consumir(String mensagem) {
     if (!agregar.aplicar(parser.ler(mensagem))) {
       metricas.counter("eventos_duplicados_total", "grupo", AgregarEventos.GRUPO).increment();

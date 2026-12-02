@@ -10,8 +10,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Grupo {@code chk-reservas}: {@code ReservaExpirada} leva o pedido não pago a Expirado (US19).
- * A Inbox é gravada em transação própria antes do efeito; o efeito é uma transição guardada por
+ * Grupo {@code chk-reservas}: {@code ReservaExpirada} leva o pedido não pago a Expirado (US19). A
+ * Inbox é gravada em transação própria antes do efeito; o efeito é uma transição guardada por
  * estado e versão, portanto reaplicá-lo é inofensivo.
  */
 @Component
@@ -24,7 +24,10 @@ public class ReservaEventosConsumer {
   private final CancelarEExpirar expirar;
   private final TransactionTemplate tx;
 
-  public ReservaEventosConsumer(EnvelopeParser parser, InboxGuard inbox, CancelarEExpirar expirar,
+  public ReservaEventosConsumer(
+      EnvelopeParser parser,
+      InboxGuard inbox,
+      CancelarEExpirar expirar,
       org.springframework.transaction.PlatformTransactionManager txm) {
     this.parser = parser;
     this.inbox = inbox;

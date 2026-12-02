@@ -59,20 +59,32 @@ class IngressoDominioTest {
     @Test
     void adulterarEventoOuCarimboInvalidaAssinatura() {
       QrIngresso qr = assinador.assinar(ingresso, evento, emitido);
-      assertThat(assinador.verificar(new QrIngresso(ingresso, UUID.randomUUID(), emitido,
-          qr.assinatura()))).isFalse();
-      assertThat(assinador.verificar(new QrIngresso(ingresso, evento, emitido.plusMillis(1),
-          qr.assinatura()))).isFalse();
-      assertThat(assinador.verificar(new QrIngresso(UUID.randomUUID(), evento, emitido,
-          qr.assinatura()))).isFalse();
+      assertThat(
+              assinador.verificar(
+                  new QrIngresso(ingresso, UUID.randomUUID(), emitido, qr.assinatura())))
+          .isFalse();
+      assertThat(
+              assinador.verificar(
+                  new QrIngresso(ingresso, evento, emitido.plusMillis(1), qr.assinatura())))
+          .isFalse();
+      assertThat(
+              assinador.verificar(
+                  new QrIngresso(UUID.randomUUID(), evento, emitido, qr.assinatura())))
+          .isFalse();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "abc", "PP2.a.b.c.d", "PP1.x.y.1.zz", "PP1.a.b.c",
-        "PP1.00000000-0000-0000-0000-000000000000.00000000-0000-0000-0000-000000000000.x.AA"})
+    @ValueSource(
+        strings = {
+          "",
+          "abc",
+          "PP2.a.b.c.d",
+          "PP1.x.y.1.zz",
+          "PP1.a.b.c",
+          "PP1.00000000-0000-0000-0000-000000000000.00000000-0000-0000-0000-000000000000.x.AA"
+        })
     void formatosInvalidosSaoRejeitados(String texto) {
-      assertThatThrownBy(() -> QrIngresso.ler(texto))
-          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> QrIngresso.ler(texto)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -94,8 +106,7 @@ class IngressoDominioTest {
 
     @Test
     void emitidoComTudoCertoPodeSerMarcado() {
-      assertThat(Validacao.preChecar(true, evento, evento, true, EstadoIngresso.EMITIDO))
-          .isNull();
+      assertThat(Validacao.preChecar(true, evento, evento, true, EstadoIngresso.EMITIDO)).isNull();
       assertThat(Validacao.preChecar(true, evento, null, true, EstadoIngresso.EMITIDO)).isNull();
     }
 
@@ -115,8 +126,8 @@ class IngressoDominioTest {
 
     @Test
     void ingressoDeOutroEventoEhInvalido() {
-      assertThat(Validacao.preChecar(true, evento, UUID.randomUUID(), true,
-          EstadoIngresso.EMITIDO)).isEqualTo(Resultado.INVALIDO);
+      assertThat(Validacao.preChecar(true, evento, UUID.randomUUID(), true, EstadoIngresso.EMITIDO))
+          .isEqualTo(Resultado.INVALIDO);
     }
 
     @Test

@@ -13,8 +13,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Assina e verifica QR Codes com Ed25519 (JDK puro). A chave privada é derivada de uma semente de 32
- * bytes que fica só no Ticket Service (variável de ambiente ou arquivo no volume, nunca no Git).
+ * Assina e verifica QR Codes com Ed25519 (JDK puro). A chave privada é derivada de uma semente de
+ * 32 bytes que fica só no Ticket Service (variável de ambiente ou arquivo no volume, nunca no Git).
  */
 public final class AssinadorEd25519 {
 
@@ -33,8 +33,8 @@ public final class AssinadorEd25519 {
     }
     try {
       KeyFactory kf = KeyFactory.getInstance("Ed25519");
-      PrivateKey priv = kf.generatePrivate(
-          new EdECPrivateKeySpec(NamedParameterSpec.ED25519, semente));
+      PrivateKey priv =
+          kf.generatePrivate(new EdECPrivateKeySpec(NamedParameterSpec.ED25519, semente));
       // Deriva a chave pública assinando com um gerador determinístico a partir da mesma semente.
       KeyPairGenerator kpg = KeyPairGenerator.getInstance("Ed25519");
       kpg.initialize(NamedParameterSpec.ED25519, new SementeFixa(semente));

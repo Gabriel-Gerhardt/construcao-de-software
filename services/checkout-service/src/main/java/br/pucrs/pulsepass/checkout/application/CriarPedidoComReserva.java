@@ -26,26 +26,33 @@ public class CriarPedidoComReserva {
   private final TransicoesPedido transicoes;
   private final Clock clock;
 
-  public CriarPedidoComReserva(PedidoRepositorio repo, Inventario inventario,
-      TransicoesPedido transicoes, Clock clock) {
+  public CriarPedidoComReserva(
+      PedidoRepositorio repo, Inventario inventario, TransicoesPedido transicoes, Clock clock) {
     this.repo = repo;
     this.inventario = inventario;
     this.transicoes = transicoes;
     this.clock = clock;
   }
 
-  public Pedido executar(Comprador comprador, UUID eventoId, List<UUID> assentos,
-      String chaveIdempotencia) {
+  public Pedido executar(
+      Comprador comprador, UUID eventoId, List<UUID> assentos, String chaveIdempotencia) {
     Optional<Pedido> existente = repo.buscarPorChave(comprador.id(), chaveIdempotencia);
-    Pedido pedido = existente.orElseGet(() -> {
-      Pedido novo = Pedido.criar(UuidV7.gerar(clock), comprador.id(), eventoId,
-          assentos == null ? 0 : assentos.size());
-      transicoes.emTransacao(() -> {
-        repo.inserir(novo, comprador, chaveIdempotencia);
-        return null;
-      });
-      return novo;
-    });
+    Pedido pedido =
+        existente.orElseGet(
+            () -> {
+              Pedido novo =
+                  Pedido.criar(
+                      UuidV7.gerar(clock),
+                      comprador.id(),
+                      eventoId,
+                      assentos == null ? 0 : assentos.size());
+              transicoes.emTransacao(
+                  () -> {
+                    repo.inserir(novo, comprador, chaveIdempotencia);
+                    return null;
+                  });
+              return novo;
+            });
     if (pedido.estado() != Pedido.Estado.CRIADO) {
       return pedido; // retomada após queda: o pedido já avançou
     }
@@ -62,20 +69,31 @@ public class CriarPedidoComReserva {
       throw new ApiException(503, "INVENTARIO_INDISPONIVEL", "Tente novamente em instantes");
     }
 
-    List<Pedido.Item> itens = reserva.itens().stream()
-        .map(i -> new Pedido.Item(UuidV7.gerar(clock), i.assentoId(), i.loteId(),
-            i.precoCentavos(), i.descricao()))
-        .toList();
-    return transicoes.aplicar(pedido.id(), p -> {
-      p.reservar(reserva.id(), reserva.expiraEm(), itens);
-      return List.of(transicoes.evento("PedidoReservado", p, null));
-    });
+    List<Pedido.Item> itens =
+        reserva.itens().stream()
+            .map(
+                i ->
+                    new Pedido.Item(
+                        UuidV7.gerar(clock),
+                        i.assentoId(),
+                        i.loteId(),
+                        i.precoCentavos(),
+                        i.descricao()))
+            .toList();
+    return transicoes.aplicar(
+        pedido.id(),
+        p -> {
+          p.reservar(reserva.id(), reserva.expiraEm(), itens);
+          return List.of(transicoes.evento("PedidoReservado", p, null));
+        });
   }
 
   private void expirarPorFalha(UUID pedidoId) {
-    transicoes.aplicar(pedidoId, p -> {
-      p.expirar(Pedido.Motivo.FALHA_RESERVA);
-      return List.of(transicoes.evento("PedidoExpirado", p, null));
-    });
+    transicoes.aplicar(
+        pedidoId,
+        p -> {
+          p.expirar(Pedido.Motivo.FALHA_RESERVA);
+          return List.of(transicoes.evento("PedidoExpirado", p, null));
+        });
   }
 }

@@ -42,18 +42,30 @@ public class OrganizadorEventoController {
   }
 
   /** Corpo de criação de evento. */
-  public record EventoRequest(@NotBlank @Size(max = 160) String nome, String descricao,
-      @Size(max = 160) String localNome, @NotBlank @Size(max = 80) String cidade,
-      @Size(max = 40) String categoria, @Size(max = 400) String imagemUrl,
+  public record EventoRequest(
+      @NotBlank @Size(max = 160) String nome,
+      String descricao,
+      @Size(max = 160) String localNome,
+      @NotBlank @Size(max = 80) String cidade,
+      @Size(max = 40) String categoria,
+      @Size(max = 400) String imagemUrl,
       @NotNull Instant inicio) {}
 
   /** Corpo de criação de setor (mapa). */
-  public record SetorRequest(@NotBlank String nome, @NotNull Setor.Tipo tipo,
-      @Min(0) @Max(26) int fileiras, @Min(0) int assentosPorFileira, @Min(0) int capacidade) {}
+  public record SetorRequest(
+      @NotBlank String nome,
+      @NotNull Setor.Tipo tipo,
+      @Min(0) @Max(26) int fileiras,
+      @Min(0) int assentosPorFileira,
+      @Min(0) int capacidade) {}
 
   /** Corpo de criação de lote. */
-  public record LoteRequest(@NotNull UUID setorId, @NotBlank String nome,
-      @Positive long precoCentavos, @Positive int quantidade, @NotNull Instant vendeDe,
+  public record LoteRequest(
+      @NotNull UUID setorId,
+      @NotBlank String nome,
+      @Positive long precoCentavos,
+      @Positive int quantidade,
+      @NotNull Instant vendeDe,
       @NotNull Instant vendeAte) {}
 
   /** Lista de operadores. */
@@ -67,8 +79,17 @@ public class OrganizadorEventoController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   Map<String, UUID> criar(@Valid @RequestBody EventoRequest r) {
-    UUID id = eventos.criar(UsuarioAtual.atual().id(), new NovoEvento(r.nome(), r.descricao(),
-        r.localNome(), r.cidade(), r.categoria(), r.imagemUrl(), r.inicio()));
+    UUID id =
+        eventos.criar(
+            UsuarioAtual.atual().id(),
+            new NovoEvento(
+                r.nome(),
+                r.descricao(),
+                r.localNome(),
+                r.cidade(),
+                r.categoria(),
+                r.imagemUrl(),
+                r.inicio()));
     return Map.of("id", id);
   }
 
@@ -80,15 +101,32 @@ public class OrganizadorEventoController {
   @PostMapping("/{id}/setores")
   @ResponseStatus(HttpStatus.CREATED)
   Map<String, UUID> setor(@PathVariable UUID id, @Valid @RequestBody SetorRequest r) {
-    return Map.of("id", eventos.adicionarSetor(id, UsuarioAtual.atual().id(), r.nome(), r.tipo(),
-        r.fileiras(), r.assentosPorFileira(), r.capacidade()));
+    return Map.of(
+        "id",
+        eventos.adicionarSetor(
+            id,
+            UsuarioAtual.atual().id(),
+            r.nome(),
+            r.tipo(),
+            r.fileiras(),
+            r.assentosPorFileira(),
+            r.capacidade()));
   }
 
   @PostMapping("/{id}/lotes")
   @ResponseStatus(HttpStatus.CREATED)
   Map<String, UUID> lote(@PathVariable UUID id, @Valid @RequestBody LoteRequest r) {
-    return Map.of("id", eventos.adicionarLote(id, UsuarioAtual.atual().id(), r.setorId(),
-        r.nome(), r.precoCentavos(), r.quantidade(), r.vendeDe(), r.vendeAte()));
+    return Map.of(
+        "id",
+        eventos.adicionarLote(
+            id,
+            UsuarioAtual.atual().id(),
+            r.setorId(),
+            r.nome(),
+            r.precoCentavos(),
+            r.quantidade(),
+            r.vendeDe(),
+            r.vendeAte()));
   }
 
   @PostMapping("/{id}/lotes/{loteId}/encerramento")

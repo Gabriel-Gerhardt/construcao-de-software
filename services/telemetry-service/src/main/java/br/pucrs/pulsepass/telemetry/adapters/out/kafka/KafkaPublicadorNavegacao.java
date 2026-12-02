@@ -28,8 +28,8 @@ public class KafkaPublicadorNavegacao implements PublicadorNavegacao {
   private final ObjectMapper mapper;
   private final Clock clock;
 
-  public KafkaPublicadorNavegacao(KafkaTemplate<String, String> kafka, ObjectMapper mapper,
-      Clock clock) {
+  public KafkaPublicadorNavegacao(
+      KafkaTemplate<String, String> kafka, ObjectMapper mapper, Clock clock) {
     this.kafka = kafka;
     this.mapper = mapper;
     this.clock = clock;
@@ -39,9 +39,19 @@ public class KafkaPublicadorNavegacao implements PublicadorNavegacao {
   public void publicar(List<DomainEvent> eventos) {
     List<CompletableFuture<?>> envios = new ArrayList<>();
     for (DomainEvent e : eventos) {
-      EventEnvelope env = new EventEnvelope(UuidV7.gerar(clock), e.tipo(), 1, Instant.now(clock),
-          "telemetry-service", e.agregadoId(), e.agregadoVersao(), e.correlationId(), null, null,
-          mapper.valueToTree(e.dados()));
+      EventEnvelope env =
+          new EventEnvelope(
+              UuidV7.gerar(clock),
+              e.tipo(),
+              1,
+              Instant.now(clock),
+              "telemetry-service",
+              e.agregadoId(),
+              e.agregadoVersao(),
+              e.correlationId(),
+              null,
+              null,
+              mapper.valueToTree(e.dados()));
       ProducerRecord<String, String> rec = new ProducerRecord<>(e.topico(), e.chave(), json(env));
       rec.headers().add("eventId", env.eventId().toString().getBytes(StandardCharsets.UTF_8));
       rec.headers().add("tipo", e.tipo().getBytes(StandardCharsets.UTF_8));

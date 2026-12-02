@@ -238,6 +238,11 @@ services:
       TICKET_URL: http://ticket-service:8080
       TELEMETRY_URL: http://telemetry-service:8080
       REALTIME_URL: http://realtime-service:8080
+      # Rate limit (RNF11): requisições por segundo e rajada por usuário/IP; /api/pedidos tem limite próprio
+      LIMITE_POR_SEGUNDO: ${LIMITE_POR_SEGUNDO:-50}
+      LIMITE_RAJADA: ${LIMITE_RAJADA:-100}
+      LIMITE_PEDIDOS_POR_SEGUNDO: ${LIMITE_PEDIDOS_POR_SEGUNDO:-5}
+      LIMITE_PEDIDOS_RAJADA: ${LIMITE_PEDIDOS_RAJADA:-10}
     depends_on:
       redis: { condition: service_healthy }
       keycloak: { condition: service_healthy }

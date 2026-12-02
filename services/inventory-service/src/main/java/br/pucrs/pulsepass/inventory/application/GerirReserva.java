@@ -29,7 +29,10 @@ public class GerirReserva {
   private final CatalogoCache cache;
   private final MeterRegistry metricas;
 
-  public GerirReserva(InventarioRepositorio repo, OutboxWriter outbox, CatalogoCache cache,
+  public GerirReserva(
+      InventarioRepositorio repo,
+      OutboxWriter outbox,
+      CatalogoCache cache,
       MeterRegistry metricas) {
     this.repo = repo;
     this.outbox = outbox;
@@ -98,8 +101,8 @@ public class GerirReserva {
     return n;
   }
 
-  private boolean finalizar(ReservaView r, EstadoReserva novo, boolean somenteVencida,
-      String motivo) {
+  private boolean finalizar(
+      ReservaView r, EstadoReserva novo, boolean somenteVencida, String motivo) {
     if (!EstadoReserva.ATIVA.name().equals(r.estado())) {
       return false;
     }
@@ -116,7 +119,8 @@ public class GerirReserva {
   }
 
   private ReservaView carregar(UUID reservaId, UUID pedidoId) {
-    ReservaView r = repo.reserva(reservaId).orElseThrow(() -> ApiException.naoEncontrado("Reserva"));
+    ReservaView r =
+        repo.reserva(reservaId).orElseThrow(() -> ApiException.naoEncontrado("Reserva"));
     if (!r.pedidoId().equals(pedidoId)) {
       throw ApiException.proibido("Reserva pertence a outro pedido");
     }

@@ -27,12 +27,23 @@ public final class Portas {
   public record LoginPendente(String verificador, String destino) {}
 
   /** Sessão guardada no Redis; o refresh token está cifrado. */
-  public record SessaoGuardada(String id, String familia, UUID usuarioId, String sid,
-      String refreshCifrado, Instant criadaEm) {}
+  public record SessaoGuardada(
+      String id,
+      String familia,
+      UUID usuarioId,
+      String sid,
+      String refreshCifrado,
+      Instant criadaEm) {}
 
   /** Registro de auditoria (append-only, RNF21). */
-  public record Auditoria(long id, UUID usuarioId, String tipo, String resultado, String ip,
-      String detalhe, Instant ocorridoEm) {}
+  public record Auditoria(
+      long id,
+      UUID usuarioId,
+      String tipo,
+      String resultado,
+      String ip,
+      String detalhe,
+      Instant ocorridoEm) {}
 
   /** Recusa do Keycloak (refresh expirado/revogado, código inválido). */
   public static class TokenRecusadoException extends RuntimeException {
@@ -117,8 +128,8 @@ public final class Portas {
 
     List<SolicitacaoOrganizador> solicitacoes(SolicitacaoOrganizador.Estado estado);
 
-    void auditar(UUID usuarioId, String tipo, String resultado, String ip, String detalhe,
-        Instant quando);
+    void auditar(
+        UUID usuarioId, String tipo, String resultado, String ip, String detalhe, Instant quando);
 
     List<Auditoria> auditoria(UUID usuarioId, String tipo, int pagina, int tamanho);
   }

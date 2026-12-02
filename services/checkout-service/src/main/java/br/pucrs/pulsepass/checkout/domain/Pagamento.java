@@ -12,8 +12,8 @@ import java.util.UUID;
  * @param valorCentavos valor
  * @param referencia referência devolvida pelo gateway
  */
-public record Pagamento(UUID id, UUID pedidoId, Estado estado, long valorCentavos,
-    String referencia) {
+public record Pagamento(
+    UUID id, UUID pedidoId, Estado estado, long valorCentavos, String referencia) {
 
   /** Estados do pagamento (documento 2, seção 2.5). */
   public enum Estado {
@@ -48,7 +48,11 @@ public record Pagamento(UUID id, UUID pedidoId, Estado estado, long valorCentavo
     if (!estado.podeIrPara(novo)) {
       throw new IllegalStateException("Pagamento " + estado + " não pode ir para " + novo);
     }
-    return new Pagamento(id, pedidoId, novo, valorCentavos,
+    return new Pagamento(
+        id,
+        pedidoId,
+        novo,
+        valorCentavos,
         referenciaGateway == null ? referencia : referenciaGateway);
   }
 }

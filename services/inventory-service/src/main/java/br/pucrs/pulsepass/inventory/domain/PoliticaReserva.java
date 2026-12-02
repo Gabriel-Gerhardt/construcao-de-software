@@ -19,8 +19,8 @@ public final class PoliticaReserva {
   private PoliticaReserva() {}
 
   /**
-   * Valida a seleção e devolve os ids em ordem crescente — a ordem em que os bloqueios de linha
-   * são obtidos no banco, para evitar <i>deadlock</i> entre reservas concorrentes.
+   * Valida a seleção e devolve os ids em ordem crescente — a ordem em que os bloqueios de linha são
+   * obtidos no banco, para evitar <i>deadlock</i> entre reservas concorrentes.
    */
   public static List<UUID> validarSelecao(Collection<UUID> assentos) {
     if (assentos == null || assentos.isEmpty()) {
@@ -31,8 +31,8 @@ public final class PoliticaReserva {
       throw new RegraVioladaException("ASSENTO_REPETIDO", "Assento repetido na seleção");
     }
     if (unicos.size() > MAXIMO_ASSENTOS) {
-      throw new RegraVioladaException("LIMITE_ASSENTOS",
-          "Máximo de " + MAXIMO_ASSENTOS + " assentos por pedido");
+      throw new RegraVioladaException(
+          "LIMITE_ASSENTOS", "Máximo de " + MAXIMO_ASSENTOS + " assentos por pedido");
     }
     return unicos.stream().sorted().toList();
   }

@@ -53,9 +53,16 @@ public class EmissaoIngressos {
   private final Clock clock;
   private final MeterRegistry metricas;
 
-  public EmissaoIngressos(IngressoRepositorio repo, InboxGuard inbox, OutboxWriter outbox,
-      GeradorPdf gerador, ArmazenamentoPdf armazenamento, AssinadorEd25519 assinador,
-      PlatformTransactionManager txm, Clock clock, MeterRegistry metricas) {
+  public EmissaoIngressos(
+      IngressoRepositorio repo,
+      InboxGuard inbox,
+      OutboxWriter outbox,
+      GeradorPdf gerador,
+      ArmazenamentoPdf armazenamento,
+      AssinadorEd25519 assinador,
+      PlatformTransactionManager txm,
+      Clock clock,
+      MeterRegistry metricas) {
     this.repo = repo;
     this.inbox = inbox;
     this.outbox = outbox;
@@ -73,50 +80,65 @@ public class EmissaoIngressos {
    * @return quantidade de ingressos criados (0 em duplicata)
    */
   public int registrar(EventEnvelope ev) {
-    Integer criados = tx.execute(s -> {
-      if (!inbox.primeiraVez(GRUPO_EMISSAO, ev.eventId())) {
-        metricas.counter("eventos_duplicados_total", "grupo", GRUPO_EMISSAO).increment();
-        return 0;
-      }
-      UUID pedidoId = ev.uuid("pedidoId");
-      UUID eventoId = ev.uuid("eventoId");
-      UUID titular = ev.uuid("compradorId");
-      String nome = texto(ev.dados(), "titularNome");
-      String email = texto(ev.dados(), "titularEmail");
-      int n = 0;
-      for (JsonNode item : ev.dados().path("itens")) {
-        UUID id = UuidV7.gerar(clock);
-        if (repo.inserirComJob(new NovoIngresso(id, UUID.fromString(item.get("itemPedidoId")
-            .asText()), pedidoId, eventoId, titular, nome, email, item.get("descricao").asText(),
-            Validacao.codigo(id)))) {
-          n++;
-        }
-      }
-      return n;
-    });
+    Integer criados =
+        tx.execute(
+            s -> {
+              if (!inbox.primeiraVez(GRUPO_EMISSAO, ev.eventId())) {
+                metricas.counter("eventos_duplicados_total", "grupo", GRUPO_EMISSAO).increment();
+                return 0;
+              }
+              UUID pedidoId = ev.uuid("pedidoId");
+              UUID eventoId = ev.uuid("eventoId");
+              UUID titular = ev.uuid("compradorId");
+              String nome = texto(ev.dados(), "titularNome");
+              String email = texto(ev.dados(), "titularEmail");
+              int n = 0;
+              for (JsonNode item : ev.dados().path("itens")) {
+                UUID id = UuidV7.gerar(clock);
+                if (repo.inserirComJob(
+                    new NovoIngresso(
+                        id,
+                        UUID.fromString(item.get("itemPedidoId").asText()),
+                        pedidoId,
+                        eventoId,
+                        titular,
+                        nome,
+                        email,
+                        item.get("descricao").asText(),
+                        Validacao.codigo(id)))) {
+                  n++;
+                }
+              }
+              return n;
+            });
     return criados == null ? 0 : criados;
   }
 
   /** Processa jobs de PDF pendentes (gera, grava, marca EMITIDO, Outbox IngressoEmitido). */
   public int processarJobs(int limite) {
-    Integer feitos = tx.execute(s -> {
-      List<JobPdf> jobs = repo.travarJobsPendentes(limite);
-      int ok = 0;
-      for (JobPdf job : jobs) {
-        try {
-          emitir(job.ingressoId());
-          ok++;
-        } catch (RuntimeException e) {
-          LOG.warn("Falha ao gerar PDF do ingresso {} (tentativa {}): {}", job.ingressoId(),
-              job.tentativas() + 1, e.getMessage());
-          repo.registrarFalhaJob(job.ingressoId(), e.getMessage(), MAX_TENTATIVAS);
-          if (job.tentativas() + 1 >= MAX_TENTATIVAS) {
-            metricas.counter("ingresso_pdf_falhas_total").increment();
-          }
-        }
-      }
-      return ok;
-    });
+    Integer feitos =
+        tx.execute(
+            s -> {
+              List<JobPdf> jobs = repo.travarJobsPendentes(limite);
+              int ok = 0;
+              for (JobPdf job : jobs) {
+                try {
+                  emitir(job.ingressoId());
+                  ok++;
+                } catch (RuntimeException e) {
+                  LOG.warn(
+                      "Falha ao gerar PDF do ingresso {} (tentativa {}): {}",
+                      job.ingressoId(),
+                      job.tentativas() + 1,
+                      e.getMessage());
+                  repo.registrarFalhaJob(job.ingressoId(), e.getMessage(), MAX_TENTATIVAS);
+                  if (job.tentativas() + 1 >= MAX_TENTATIVAS) {
+                    metricas.counter("ingresso_pdf_falhas_total").increment();
+                  }
+                }
+              }
+              return ok;
+            });
     return feitos == null ? 0 : feitos;
   }
 
@@ -127,9 +149,18 @@ public class EmissaoIngressos {
     Optional<EventoProjecao> ev = repo.evento(i.eventoId());
     String eventoNome = ev.map(EventoProjecao::nome).orElse("Evento PulsePass");
     String local = ev.map(e -> juntar(e.localNome(), e.cidade())).orElse("");
-    byte[] pdf = gerador.gerar(new GeradorPdf.DadosIngresso(i.id(), i.codigo(), eventoNome,
-        ev.map(EventoProjecao::inicio).orElse(null), local, i.setorAssento(), i.titularNome(),
-        emitidoEm, qr.conteudo()));
+    byte[] pdf =
+        gerador.gerar(
+            new GeradorPdf.DadosIngresso(
+                i.id(),
+                i.codigo(),
+                eventoNome,
+                ev.map(EventoProjecao::inicio).orElse(null),
+                local,
+                i.setorAssento(),
+                i.titularNome(),
+                emitidoEm,
+                qr.conteudo()));
     // O arquivo é sobrescrito numa nova tentativa (mesmo ingressoId); o estado só muda depois.
     String caminho = armazenamento.gravar(i.id(), pdf);
     repo.marcarEmitido(i.id(), emitidoEm, qr.conteudo(), caminho);
@@ -141,8 +172,15 @@ public class EmissaoIngressos {
     dados.put("codigo", i.codigo());
     dados.put("setorAssento", i.setorAssento());
     dados.put("emitidoEm", emitidoEm.toString());
-    outbox.gravar(new DomainEvent(Topicos.INGRESSOS, i.id().toString(), "IngressoEmitido", i.id(),
-        2, i.pedidoId(), dados));
+    outbox.gravar(
+        new DomainEvent(
+            Topicos.INGRESSOS,
+            i.id().toString(),
+            "IngressoEmitido",
+            i.id(),
+            2,
+            i.pedidoId(),
+            dados));
     metricas.counter("ingressos_emitidos_total").increment();
   }
 

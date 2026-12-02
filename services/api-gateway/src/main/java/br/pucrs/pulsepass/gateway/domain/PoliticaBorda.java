@@ -17,8 +17,8 @@ public final class PoliticaBorda {
    * @param emitidoEm {@code iat} do token
    * @param usuarioRevogadoDesde valor de {@code iam:revogado-usuario:{sub}} (segundos), ou null
    */
-  public static boolean revogado(boolean sidRevogado, Instant emitidoEm,
-      Long usuarioRevogadoDesde) {
+  public static boolean revogado(
+      boolean sidRevogado, Instant emitidoEm, Long usuarioRevogadoDesde) {
     if (sidRevogado) {
       return true;
     }

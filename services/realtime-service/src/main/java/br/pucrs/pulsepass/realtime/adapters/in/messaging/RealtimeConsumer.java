@@ -17,8 +17,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Cada réplica tem o próprio grupo ({@code rt-<instancia>}) e lê do fim do tópico: todas recebem
- * tudo e cada uma entrega aos clientes conectados a ela. Mensagem perdida numa queda não é grave:
- * a tela recarrega o estado pela API ao reconectar (documento 3, seção 3.9).
+ * tudo e cada uma entrega aos clientes conectados a ela. Mensagem perdida numa queda não é grave: a
+ * tela recarrega o estado pela API ao reconectar (documento 3, seção 3.9).
  */
 @Component
 public class RealtimeConsumer {
@@ -27,27 +27,30 @@ public class RealtimeConsumer {
   private final SimpMessagingTemplate ws;
   private final MeterRegistry metricas;
 
-  public RealtimeConsumer(EnvelopeParser parser, SimpMessagingTemplate ws,
-      MeterRegistry metricas) {
+  public RealtimeConsumer(EnvelopeParser parser, SimpMessagingTemplate ws, MeterRegistry metricas) {
     this.parser = parser;
     this.ws = ws;
     this.metricas = metricas;
   }
 
-  @KafkaListener(groupId = "rt-${pulsepass.instancia}",
+  @KafkaListener(
+      groupId = "rt-${pulsepass.instancia}",
       topics = {Topicos.INVENTARIO_RESERVAS, Topicos.CHECKOUT_PEDIDOS, Topicos.INGRESSOS},
       properties = {"auto.offset.reset=latest"})
   public void consumir(String mensagem) {
     EventEnvelope ev = parser.ler(mensagem);
     JsonNode d = ev.dados();
-    Notificacoes.estadoApos(ev.tipo()).ifPresent(estado -> {
-      List<String> assentos = new ArrayList<>();
-      d.path("assentos").forEach(a -> assentos.add(a.asText()));
-      String eventoId = ev.texto("eventoId");
-      ws.convertAndSend("/topic/eventos/" + eventoId + "/assentos",
-          new MudancaAssentos(eventoId, assentos, estado));
-      metricas.counter("ws_mensagens_total", "canal", "assentos").increment();
-    });
+    Notificacoes.estadoApos(ev.tipo())
+        .ifPresent(
+            estado -> {
+              List<String> assentos = new ArrayList<>();
+              d.path("assentos").forEach(a -> assentos.add(a.asText()));
+              String eventoId = ev.texto("eventoId");
+              ws.convertAndSend(
+                  "/topic/eventos/" + eventoId + "/assentos",
+                  new MudancaAssentos(eventoId, assentos, estado));
+              metricas.counter("ws_mensagens_total", "canal", "assentos").increment();
+            });
     if (Notificacoes.avisaComprador(ev.tipo()) && d.hasNonNull("compradorId")) {
       Map<String, Object> msg = new LinkedHashMap<>();
       msg.put("tipo", ev.tipo());
@@ -58,9 +61,16 @@ public class RealtimeConsumer {
       metricas.counter("ws_mensagens_total", "canal", "pedidos").increment();
     }
     if (Notificacoes.avisaTitular(ev.tipo()) && d.hasNonNull("titularId")) {
-      ws.convertAndSendToUser(d.get("titularId").asText(), "/queue/pedidos", Map.of(
-          "tipo", ev.tipo(), "pedidoId", d.path("pedidoId").asText(),
-          "ingressoId", d.path("ingressoId").asText()));
+      ws.convertAndSendToUser(
+          d.get("titularId").asText(),
+          "/queue/pedidos",
+          Map.of(
+              "tipo",
+              ev.tipo(),
+              "pedidoId",
+              d.path("pedidoId").asText(),
+              "ingressoId",
+              d.path("ingressoId").asText()));
       metricas.counter("ws_mensagens_total", "canal", "ingressos").increment();
     }
   }

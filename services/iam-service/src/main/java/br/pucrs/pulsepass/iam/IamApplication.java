@@ -23,8 +23,12 @@ import org.springframework.web.client.RestClient;
 
 /** IAM Service: BFF de autenticação, organizadores, papéis e auditoria (módulo 1). */
 @SpringBootApplication
-@Import({OutboxConfig.class, KafkaErrorHandlingConfig.class, SegurancaPadrao.class,
-    ApiExceptionHandler.class})
+@Import({
+  OutboxConfig.class,
+  KafkaErrorHandlingConfig.class,
+  SegurancaPadrao.class,
+  ApiExceptionHandler.class
+})
 public class IamApplication {
 
   private static final Logger LOG = LoggerFactory.getLogger(IamApplication.class);
@@ -40,14 +44,19 @@ public class IamApplication {
 
   /** Conta de serviço do IAM para a Admin API do Keycloak (papéis, logout de usuário). */
   @Bean
-  ClientCredentialsTokenProvider contaServico(RestClient.Builder builder, Clock clock,
+  ClientCredentialsTokenProvider contaServico(
+      RestClient.Builder builder,
+      Clock clock,
       @Value("${pulsepass.keycloak.url-interna}") String urlInterna,
       @Value("${pulsepass.keycloak.realm:pulsepass}") String realm,
       @Value("${pulsepass.keycloak.client-id}") String clientId,
       @Value("${pulsepass.keycloak.client-secret}") String clientSecret) {
-    return new ClientCredentialsTokenProvider(builder,
-        urlInterna + "/realms/" + realm + "/protocol/openid-connect/token", clientId,
-        clientSecret, clock);
+    return new ClientCredentialsTokenProvider(
+        builder,
+        urlInterna + "/realms/" + realm + "/protocol/openid-connect/token",
+        clientId,
+        clientSecret,
+        clock);
   }
 
   /**
@@ -59,7 +68,8 @@ public class IamApplication {
     if (chave.isBlank()) {
       byte[] b = new byte[32];
       new SecureRandom().nextBytes(b);
-      LOG.warn("IAM_SESSAO_CHAVE não definida: usando chave efêmera (sessões perdidas ao reiniciar)");
+      LOG.warn(
+          "IAM_SESSAO_CHAVE não definida: usando chave efêmera (sessões perdidas ao reiniciar)");
       return new CifraSessao(b);
     }
     return new CifraSessao(Base64.getDecoder().decode(chave.trim()));

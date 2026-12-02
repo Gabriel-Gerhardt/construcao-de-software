@@ -10,3 +10,5 @@ coverage/
 .idea/
 .vscode/
 !.env.example
+*.tsbuildinfo
+__pycache__/

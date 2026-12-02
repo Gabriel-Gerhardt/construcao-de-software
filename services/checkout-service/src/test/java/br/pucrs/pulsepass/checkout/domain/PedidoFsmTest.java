@@ -150,8 +150,7 @@ class PedidoFsmTest {
           .isInstanceOf(TransicaoInvalidaException.class);
       assertThatThrownBy(() -> criado().expirar(Motivo.PAGAMENTO_TARDIO))
           .isInstanceOf(TransicaoInvalidaException.class);
-      assertThatThrownBy(() -> criado().expirar(null))
-          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> criado().expirar(null)).isInstanceOf(IllegalArgumentException.class);
     }
   }
 
@@ -189,28 +188,36 @@ class PedidoFsmTest {
   class TransicoesInvalidas {
 
     @ParameterizedTest
-    @EnumSource(value = Estado.class, names = {"RESERVADO", "AGUARDANDO", "PAGO", "EXPIRADO"})
+    @EnumSource(
+        value = Estado.class,
+        names = {"RESERVADO", "AGUARDANDO", "PAGO", "EXPIRADO"})
     void reservarSoDeCriado(Estado origem) {
       assertThatThrownBy(() -> em(origem).reservar(UUID.randomUUID(), EXPIRA, itens()))
           .isInstanceOf(TransicaoInvalidaException.class);
     }
 
     @ParameterizedTest
-    @EnumSource(value = Estado.class, names = {"CRIADO", "AGUARDANDO", "PAGO", "EXPIRADO"})
+    @EnumSource(
+        value = Estado.class,
+        names = {"CRIADO", "AGUARDANDO", "PAGO", "EXPIRADO"})
     void iniciarPagamentoSoDeReservado(Estado origem) {
       assertThatThrownBy(() -> em(origem).iniciarPagamento(T0))
           .isInstanceOf(TransicaoInvalidaException.class);
     }
 
     @ParameterizedTest
-    @EnumSource(value = Estado.class, names = {"CRIADO", "RESERVADO", "PAGO", "EXPIRADO"})
+    @EnumSource(
+        value = Estado.class,
+        names = {"CRIADO", "RESERVADO", "PAGO", "EXPIRADO"})
     void confirmarSoDeAguardando(Estado origem) {
       assertThatThrownBy(() -> em(origem).confirmarPagamento())
           .isInstanceOf(TransicaoInvalidaException.class);
     }
 
     @ParameterizedTest
-    @EnumSource(value = Estado.class, names = {"CRIADO", "RESERVADO", "PAGO", "EXPIRADO"})
+    @EnumSource(
+        value = Estado.class,
+        names = {"CRIADO", "RESERVADO", "PAGO", "EXPIRADO"})
     void recusaSoDeAguardando(Estado origem) {
       assertThatThrownBy(() -> em(origem).registrarRecusa(T0))
           .isInstanceOf(TransicaoInvalidaException.class);
@@ -222,11 +229,12 @@ class PedidoFsmTest {
       Pedido p = pago();
       assertThatThrownBy(() -> p.expirar(motivo))
           .isInstanceOf(TransicaoInvalidaException.class)
-          .satisfies(e -> {
-            TransicaoInvalidaException t = (TransicaoInvalidaException) e;
-            assertThat(t.de()).isEqualTo(Estado.PAGO);
-            assertThat(t.para()).isEqualTo(Estado.EXPIRADO);
-          });
+          .satisfies(
+              e -> {
+                TransicaoInvalidaException t = (TransicaoInvalidaException) e;
+                assertThat(t.de()).isEqualTo(Estado.PAGO);
+                assertThat(t.para()).isEqualTo(Estado.EXPIRADO);
+              });
       assertThat(p.estado()).isEqualTo(Estado.PAGO);
     }
 
@@ -281,14 +289,62 @@ class PedidoFsmTest {
 
     @Test
     void camposObrigatorios() {
-      assertThatThrownBy(() -> new Pedido(null, COMPRADOR, UUID.randomUUID(), null, Estado.CRIADO,
-          null, 0, null, 0, null)).isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> new Pedido(UUID.randomUUID(), null, UUID.randomUUID(), null,
-          Estado.CRIADO, null, 0, null, 0, null)).isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> new Pedido(UUID.randomUUID(), COMPRADOR, null, null,
-          Estado.CRIADO, null, 0, null, 0, null)).isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> new Pedido(UUID.randomUUID(), COMPRADOR, UUID.randomUUID(), null,
-          null, null, 0, null, 0, null)).isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(
+              () ->
+                  new Pedido(
+                      null,
+                      COMPRADOR,
+                      UUID.randomUUID(),
+                      null,
+                      Estado.CRIADO,
+                      null,
+                      0,
+                      null,
+                      0,
+                      null))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(
+              () ->
+                  new Pedido(
+                      UUID.randomUUID(),
+                      null,
+                      UUID.randomUUID(),
+                      null,
+                      Estado.CRIADO,
+                      null,
+                      0,
+                      null,
+                      0,
+                      null))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(
+              () ->
+                  new Pedido(
+                      UUID.randomUUID(),
+                      COMPRADOR,
+                      null,
+                      null,
+                      Estado.CRIADO,
+                      null,
+                      0,
+                      null,
+                      0,
+                      null))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(
+              () ->
+                  new Pedido(
+                      UUID.randomUUID(),
+                      COMPRADOR,
+                      UUID.randomUUID(),
+                      null,
+                      null,
+                      null,
+                      0,
+                      null,
+                      0,
+                      null))
+          .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

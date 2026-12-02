@@ -57,8 +57,8 @@ public class OutboxRelay {
         .register(registry);
   }
 
-  private record Pendente(long id, String eventId, String topico, String chave, String tipo,
-      String payload) {}
+  private record Pendente(
+      long id, String eventId, String topico, String chave, String tipo, String payload) {}
 
   @Scheduled(fixedDelayString = "${pulsepass.outbox.intervalo-ms:200}")
   public void publicarPendentes() {
@@ -148,8 +148,7 @@ public class OutboxRelay {
     int apagados =
         jdbc.sql("DELETE FROM outbox WHERE publicado_em < now() - interval '7 days'").update();
     int inbox =
-        jdbc.sql(
-                "DELETE FROM mensagem_processada WHERE processado_em < now() - interval '14 days'")
+        jdbc.sql("DELETE FROM mensagem_processada WHERE processado_em < now() - interval '14 days'")
             .update();
     LOG.info("Limpeza: {} registros de outbox e {} de inbox removidos", apagados, inbox);
   }

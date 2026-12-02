@@ -12,8 +12,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 class NotificacoesTest {
 
   @ParameterizedTest
-  @CsvSource({"ReservaCriada,RESERVADO", "ReservaConfirmada,VENDIDO",
-      "ReservaExpirada,DISPONIVEL", "ReservaLiberada,DISPONIVEL"})
+  @CsvSource({
+    "ReservaCriada,RESERVADO",
+    "ReservaConfirmada,VENDIDO",
+    "ReservaExpirada,DISPONIVEL",
+    "ReservaLiberada,DISPONIVEL"
+  })
   void estadoDoAssento(String tipo, EstadoAssento esperado) {
     assertThat(Notificacoes.estadoApos(tipo)).contains(esperado);
   }
@@ -25,8 +29,15 @@ class NotificacoesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"PedidoReservado", "PagamentoIniciado", "PagamentoRecusado",
-      "PagamentoConfirmado", "PedidoExpirado", "EstornoSolicitado"})
+  @ValueSource(
+      strings = {
+        "PedidoReservado",
+        "PagamentoIniciado",
+        "PagamentoRecusado",
+        "PagamentoConfirmado",
+        "PedidoExpirado",
+        "EstornoSolicitado"
+      })
   void avisosAoComprador(String tipo) {
     assertThat(Notificacoes.avisaComprador(tipo)).isTrue();
   }
@@ -47,8 +58,14 @@ class NotificacoesTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/topic/eventos/x/assentos", "/topic/eventos/#", "/queue/pedidos",
-      "/user/outro/queue/pedidos", "/topic/admin"})
+  @ValueSource(
+      strings = {
+        "/topic/eventos/x/assentos",
+        "/topic/eventos/#",
+        "/queue/pedidos",
+        "/user/outro/queue/pedidos",
+        "/topic/admin"
+      })
   void destinosNegados(String destino) {
     assertThat(Notificacoes.podeAssinar(destino, true)).isFalse();
   }

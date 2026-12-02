@@ -46,7 +46,9 @@ public class KeycloakAdapter implements ProvedorIdentidade, LeitorToken {
   private final String clientSecret;
   private final String callback;
 
-  public KeycloakAdapter(RestClient.Builder builder, ClientCredentialsTokenProvider contaServico,
+  public KeycloakAdapter(
+      RestClient.Builder builder,
+      ClientCredentialsTokenProvider contaServico,
       JwtDecoder decoder,
       @Value("${pulsepass.keycloak.url-publica}") String urlPublica,
       @Value("${pulsepass.keycloak.url-interna}") String urlInterna,
@@ -70,12 +72,19 @@ public class KeycloakAdapter implements ProvedorIdentidade, LeitorToken {
 
   @Override
   public String urlAutorizacao(String state, String desafioPkce) {
-    return urlPublica + "/realms/" + realm + "/protocol/openid-connect/auth"
+    return urlPublica
+        + "/realms/"
+        + realm
+        + "/protocol/openid-connect/auth"
         + "?response_type=code&scope=openid%20profile%20email"
-        + "&client_id=" + enc(clientId)
-        + "&redirect_uri=" + enc(callback)
-        + "&state=" + enc(state)
-        + "&code_challenge=" + enc(desafioPkce)
+        + "&client_id="
+        + enc(clientId)
+        + "&redirect_uri="
+        + enc(callback)
+        + "&state="
+        + enc(state)
+        + "&code_challenge="
+        + enc(desafioPkce)
         + "&code_challenge_method=S256";
   }
 
@@ -101,22 +110,31 @@ public class KeycloakAdapter implements ProvedorIdentidade, LeitorToken {
     f.add("client_id", clientId);
     f.add("client_secret", clientSecret);
     f.add("refresh_token", refreshToken);
-    http.post().uri(oidc("logout")).contentType(MediaType.APPLICATION_FORM_URLENCODED).body(f)
-        .retrieve().toBodilessEntity();
+    http.post()
+        .uri(oidc("logout"))
+        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+        .body(f)
+        .retrieve()
+        .toBodilessEntity();
   }
 
   @Override
   public void encerrarTodas(UUID usuarioId) {
-    http.post().uri(admin("/users/" + usuarioId + "/logout"))
+    http.post()
+        .uri(admin("/users/" + usuarioId + "/logout"))
         .header("Authorization", "Bearer " + contaServico.token())
-        .retrieve().toBodilessEntity();
+        .retrieve()
+        .toBodilessEntity();
   }
 
   @Override
   public Set<Papel> papeis(UUID usuarioId) {
-    JsonNode lista = http.get().uri(admin("/users/" + usuarioId + "/role-mappings/realm"))
-        .header("Authorization", "Bearer " + contaServico.token())
-        .retrieve().body(JsonNode.class);
+    JsonNode lista =
+        http.get()
+            .uri(admin("/users/" + usuarioId + "/role-mappings/realm"))
+            .header("Authorization", "Bearer " + contaServico.token())
+            .retrieve()
+            .body(JsonNode.class);
     Set<Papel> r = EnumSet.noneOf(Papel.class);
     if (lista != null) {
       lista.forEach(n -> Papel.deKeycloak(n.path("name").asText()).ifPresent(r::add));
@@ -126,10 +144,13 @@ public class KeycloakAdapter implements ProvedorIdentidade, LeitorToken {
 
   @Override
   public void conceder(UUID usuarioId, Papel papel) {
-    http.post().uri(admin("/users/" + usuarioId + "/role-mappings/realm"))
+    http.post()
+        .uri(admin("/users/" + usuarioId + "/role-mappings/realm"))
         .header("Authorization", "Bearer " + contaServico.token())
-        .contentType(MediaType.APPLICATION_JSON).body(List.of(papel(papel)))
-        .retrieve().toBodilessEntity();
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(List.of(papel(papel)))
+        .retrieve()
+        .toBodilessEntity();
   }
 
   @Override
@@ -137,23 +158,30 @@ public class KeycloakAdapter implements ProvedorIdentidade, LeitorToken {
     http.method(org.springframework.http.HttpMethod.DELETE)
         .uri(admin("/users/" + usuarioId + "/role-mappings/realm"))
         .header("Authorization", "Bearer " + contaServico.token())
-        .contentType(MediaType.APPLICATION_JSON).body(List.of(papel(papel)))
-        .retrieve().toBodilessEntity();
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(List.of(papel(papel)))
+        .retrieve()
+        .toBodilessEntity();
   }
 
   @Override
   public List<UsuarioResumo> comPapel(Papel papel) {
-    JsonNode lista = http.get().uri(admin("/roles/" + papel.nomeKeycloak() + "/users?max=500"))
-        .header("Authorization", "Bearer " + contaServico.token())
-        .retrieve().body(JsonNode.class);
+    JsonNode lista =
+        http.get()
+            .uri(admin("/roles/" + papel.nomeKeycloak() + "/users?max=500"))
+            .header("Authorization", "Bearer " + contaServico.token())
+            .retrieve()
+            .body(JsonNode.class);
     List<UsuarioResumo> r = new ArrayList<>();
     if (lista != null) {
       for (JsonNode u : lista) {
-        String nome = (u.path("firstName").asText("") + " " + u.path("lastName").asText(""))
-            .trim();
-        r.add(new UsuarioResumo(UUID.fromString(u.get("id").asText()),
-            nome.isEmpty() ? u.path("username").asText() : nome, u.path("email").asText(null),
-            EnumSet.of(papel)));
+        String nome = (u.path("firstName").asText("") + " " + u.path("lastName").asText("")).trim();
+        r.add(
+            new UsuarioResumo(
+                UUID.fromString(u.get("id").asText()),
+                nome.isEmpty() ? u.path("username").asText() : nome,
+                u.path("email").asText(null),
+                EnumSet.of(papel)));
       }
     }
     return r;
@@ -172,14 +200,21 @@ public class KeycloakAdapter implements ProvedorIdentidade, LeitorToken {
     if (nome == null || nome.isBlank()) {
       nome = jwt.getClaimAsString("preferred_username");
     }
-    return new Identidade(UUID.fromString(jwt.getSubject()), nome, jwt.getClaimAsString("email"),
-        jwt.getClaimAsString("sid"), papeis);
+    return new Identidade(
+        UUID.fromString(jwt.getSubject()),
+        nome,
+        jwt.getClaimAsString("email"),
+        jwt.getClaimAsString("sid"),
+        papeis);
   }
 
   private Map<String, Object> papel(Papel p) {
-    JsonNode rep = http.get().uri(admin("/roles/" + p.nomeKeycloak()))
-        .header("Authorization", "Bearer " + contaServico.token())
-        .retrieve().body(JsonNode.class);
+    JsonNode rep =
+        http.get()
+            .uri(admin("/roles/" + p.nomeKeycloak()))
+            .header("Authorization", "Bearer " + contaServico.token())
+            .retrieve()
+            .body(JsonNode.class);
     if (rep == null || !rep.hasNonNull("id")) {
       throw new IllegalStateException("Papel inexistente no Keycloak: " + p.nomeKeycloak());
     }
@@ -188,12 +223,19 @@ public class KeycloakAdapter implements ProvedorIdentidade, LeitorToken {
 
   private Tokens token(MultiValueMap<String, String> f) {
     try {
-      JsonNode r = http.post().uri(oidc("token")).contentType(MediaType.APPLICATION_FORM_URLENCODED)
-          .body(f).retrieve().body(JsonNode.class);
+      JsonNode r =
+          http.post()
+              .uri(oidc("token"))
+              .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+              .body(f)
+              .retrieve()
+              .body(JsonNode.class);
       if (r == null || !r.hasNonNull("access_token")) {
         throw new TokenRecusadoException("Resposta sem access_token");
       }
-      return new Tokens(r.get("access_token").asText(), r.path("expires_in").asLong(300),
+      return new Tokens(
+          r.get("access_token").asText(),
+          r.path("expires_in").asLong(300),
           r.path("refresh_token").asText(null));
     } catch (HttpClientErrorException e) {
       // 400 invalid_grant: código usado, refresh revogado/expirado ou sessão encerrada

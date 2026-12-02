@@ -32,25 +32,37 @@ public class SegurancaPadrao {
    *
    * @param publicos rotas públicas no formato {@code "GET /eventos/**"} ou {@code "/auth/**"}
    */
-  public static SecurityFilterChain cadeia(HttpSecurity http, JwtDecoder decoder,
-      String... publicos) throws Exception {
+  public static SecurityFilterChain cadeia(
+      HttpSecurity http, JwtDecoder decoder, String... publicos) throws Exception {
     http.csrf(AbstractHttpConfigurer::disable)
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .authorizeHttpRequests(a -> {
-          a.requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus",
-              "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll();
-          for (String p : publicos) {
-            String[] partes = p.trim().split("\\s+");
-            if (partes.length == 2) {
-              a.requestMatchers(HttpMethod.valueOf(partes[0]), partes[1]).permitAll();
-            } else {
-              a.requestMatchers(partes[0]).permitAll();
-            }
-          }
-          a.anyRequest().authenticated();
-        })
-        .oauth2ResourceServer(o -> o.jwt(j -> j.decoder(decoder)
-            .jwtAuthenticationConverter(KeycloakJwtSupport.conversor())));
+        .authorizeHttpRequests(
+            a -> {
+              a.requestMatchers(
+                      "/actuator/health/**",
+                      "/actuator/info",
+                      "/actuator/prometheus",
+                      "/v3/api-docs/**",
+                      "/swagger-ui/**",
+                      "/swagger-ui.html",
+                      "/error")
+                  .permitAll();
+              for (String p : publicos) {
+                String[] partes = p.trim().split("\\s+");
+                if (partes.length == 2) {
+                  a.requestMatchers(HttpMethod.valueOf(partes[0]), partes[1]).permitAll();
+                } else {
+                  a.requestMatchers(partes[0]).permitAll();
+                }
+              }
+              a.anyRequest().authenticated();
+            })
+        .oauth2ResourceServer(
+            o ->
+                o.jwt(
+                    j ->
+                        j.decoder(decoder)
+                            .jwtAuthenticationConverter(KeycloakJwtSupport.conversor())));
     return http.build();
   }
 }

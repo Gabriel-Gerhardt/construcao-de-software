@@ -4,17 +4,25 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Traduz um evento de domínio no incremento dos contadores do funil e de vendas (US34, US36). Só
- * um tipo de evento conta cada etapa, para não contar em dobro (ex.: a expiração conta pela
- * {@code ReservaExpirada}, não pelo {@code PedidoExpirado}).
+ * Traduz um evento de domínio no incremento dos contadores do funil e de vendas (US34, US36). Só um
+ * tipo de evento conta cada etapa, para não contar em dobro (ex.: a expiração conta pela {@code
+ * ReservaExpirada}, não pelo {@code PedidoExpirado}).
  */
 public final class Contabilizacao {
 
   private Contabilizacao() {}
 
   /** Contadores somados num minuto de um evento. */
-  public record Incremento(int visualizacoes, int checkouts, int reservas, int pagos,
-      int ingressos, int expirados, int liberadas, int checkins, long receitaCentavos) {
+  public record Incremento(
+      int visualizacoes,
+      int checkouts,
+      int reservas,
+      int pagos,
+      int ingressos,
+      int expirados,
+      int liberadas,
+      int checkins,
+      long receitaCentavos) {
 
     public static final Incremento NENHUM = new Incremento(0, 0, 0, 0, 0, 0, 0, 0, 0);
 

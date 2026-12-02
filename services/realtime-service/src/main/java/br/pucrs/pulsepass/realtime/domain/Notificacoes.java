@@ -22,8 +22,14 @@ public final class Notificacoes {
   /** Mudança de assentos num evento (difundida a quem está vendo o mapa). */
   public record MudancaAssentos(String eventoId, List<String> assentos, EstadoAssento estado) {}
 
-  private static final Set<String> DO_PEDIDO = Set.of("PedidoReservado", "PagamentoIniciado",
-      "PagamentoRecusado", "PagamentoConfirmado", "PedidoExpirado", "EstornoSolicitado");
+  private static final Set<String> DO_PEDIDO =
+      Set.of(
+          "PedidoReservado",
+          "PagamentoIniciado",
+          "PagamentoRecusado",
+          "PagamentoConfirmado",
+          "PedidoExpirado",
+          "EstornoSolicitado");
 
   /** Estado dos assentos depois de um evento de reserva; vazio se o tipo não muda o mapa. */
   public static Optional<EstadoAssento> estadoApos(String tipoReserva) {

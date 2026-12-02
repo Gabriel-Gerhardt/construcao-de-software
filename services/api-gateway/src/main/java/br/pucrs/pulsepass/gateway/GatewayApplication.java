@@ -29,8 +29,8 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 
 /**
  * API Gateway (Spring Cloud Gateway): única porta de entrada da API. Valida o JWT, recusa tokens
- * revogados (consulta ao Redis do IAM), limita a taxa por usuário/IP e roteia para os serviços.
- * Os serviços revalidam o JWT e o papel (defesa em profundidade, RNF18).
+ * revogados (consulta ao Redis do IAM), limita a taxa por usuário/IP e roteia para os serviços. Os
+ * serviços revalidam o JWT e o papel (defesa em profundidade, RNF18).
  */
 @SpringBootApplication
 @EnableWebFluxSecurity
@@ -43,24 +43,42 @@ public class GatewayApplication {
   @Bean
   SecurityWebFilterChain seguranca(ServerHttpSecurity http, ReactiveJwtDecoder decoder) {
     return http.csrf(ServerHttpSecurity.CsrfSpec::disable)
-        .authorizeExchange(a -> a
-            .pathMatchers("/auth/**", "/ws/**", "/actuator/health/**", "/actuator/info",
-                "/actuator/prometheus").permitAll()
-            .pathMatchers(HttpMethod.GET, "/api/eventos", "/api/eventos/**").permitAll()
-            .pathMatchers(HttpMethod.POST, "/api/telemetria/eventos").permitAll()
-            .pathMatchers("/api/**").authenticated()
-            .anyExchange().denyAll())
-        .oauth2ResourceServer(o -> o.jwt(j -> j.jwtDecoder(decoder)
-            .jwtAuthenticationConverter(new ReactiveJwtAuthenticationConverterAdapter(papeis()))))
+        .authorizeExchange(
+            a ->
+                a.pathMatchers(
+                        "/auth/**",
+                        "/ws/**",
+                        "/actuator/health/**",
+                        "/actuator/info",
+                        "/actuator/prometheus")
+                    .permitAll()
+                    .pathMatchers(HttpMethod.GET, "/api/eventos", "/api/eventos/**")
+                    .permitAll()
+                    .pathMatchers(HttpMethod.POST, "/api/telemetria/eventos")
+                    .permitAll()
+                    .pathMatchers("/api/**")
+                    .authenticated()
+                    .anyExchange()
+                    .denyAll())
+        .oauth2ResourceServer(
+            o ->
+                o.jwt(
+                    j ->
+                        j.jwtDecoder(decoder)
+                            .jwtAuthenticationConverter(
+                                new ReactiveJwtAuthenticationConverterAdapter(papeis()))))
         .build();
   }
 
   @Bean
-  ReactiveJwtDecoder jwtDecoder(@Value("${pulsepass.security.jwk-set-uri}") String jwks,
+  ReactiveJwtDecoder jwtDecoder(
+      @Value("${pulsepass.security.jwk-set-uri}") String jwks,
       @Value("${pulsepass.security.issuer:}") String issuer) {
     NimbusReactiveJwtDecoder d = NimbusReactiveJwtDecoder.withJwkSetUri(jwks).build();
-    d.setJwtValidator(issuer.isBlank() ? JwtValidators.createDefault()
-        : new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer)));
+    d.setJwtValidator(
+        issuer.isBlank()
+            ? JwtValidators.createDefault()
+            : new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(issuer)));
     return d;
   }
 
@@ -69,8 +87,11 @@ public class GatewayApplication {
       Object ra = jwt.getClaims().get("realm_access");
       List<GrantedAuthority> auth = new java.util.ArrayList<>();
       if (ra instanceof Map<?, ?> m && m.get("roles") instanceof Collection<?> roles) {
-        roles.forEach(r -> auth.add(new SimpleGrantedAuthority("ROLE_"
-            + String.valueOf(r).toUpperCase(java.util.Locale.ROOT))));
+        roles.forEach(
+            r ->
+                auth.add(
+                    new SimpleGrantedAuthority(
+                        "ROLE_" + String.valueOf(r).toUpperCase(java.util.Locale.ROOT))));
       }
       return new JwtAuthenticationToken(jwt, auth, jwt.getSubject());
     };
@@ -86,12 +107,18 @@ public class GatewayApplication {
   @Bean
   @org.springframework.context.annotation.Primary
   KeyResolver chaveUsuarioOuIp() {
-    return exchange -> exchange.getPrincipal()
-        .map(p -> Optional.ofNullable(p.getName()))
-        .defaultIfEmpty(Optional.empty())
-        .map(sub -> PoliticaBorda.chaveLimite(sub.orElse(null),
-            exchange.getRequest().getHeaders().getFirst("X-Forwarded-For"),
-            Optional.ofNullable(exchange.getRequest().getRemoteAddress())
-                .map(InetSocketAddress::getHostString).orElse(null)));
+    return exchange ->
+        exchange
+            .getPrincipal()
+            .map(p -> Optional.ofNullable(p.getName()))
+            .defaultIfEmpty(Optional.empty())
+            .map(
+                sub ->
+                    PoliticaBorda.chaveLimite(
+                        sub.orElse(null),
+                        exchange.getRequest().getHeaders().getFirst("X-Forwarded-For"),
+                        Optional.ofNullable(exchange.getRequest().getRemoteAddress())
+                            .map(InetSocketAddress::getHostString)
+                            .orElse(null)));
   }
 }

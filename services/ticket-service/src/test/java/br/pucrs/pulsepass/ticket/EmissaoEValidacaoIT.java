@@ -46,25 +46,25 @@ import org.testcontainers.kafka.KafkaContainer;
  * idempotente de {@code PagamentoConfirmado} (US25), PDF com QR (US26), e-mail (US27) e validação
  * de uso único na portaria (US29).
  */
-@SpringBootTest(properties = {
-    "pulsepass.security.jwk-set-uri=http://localhost:1/certs",
-    "spring.kafka.admin.auto-create=true",
-    "pulsepass.pdf.intervalo-ms=200"})
+@SpringBootTest(
+    properties = {
+      "pulsepass.security.jwk-set-uri=http://localhost:1/certs",
+      "spring.kafka.admin.auto-create=true",
+      "pulsepass.pdf.intervalo-ms=200"
+    })
 @AutoConfigureMockMvc
 @Testcontainers
 class EmissaoEValidacaoIT {
 
-  @Container
-  @ServiceConnection
+  @Container @ServiceConnection
   static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16.4-alpine");
 
-  @Container
-  @ServiceConnection
+  @Container @ServiceConnection
   static KafkaContainer kafka = new KafkaContainer("apache/kafka:3.8.0");
 
   @Container
-  static GenericContainer<?> mailpit = new GenericContainer<>("axllent/mailpit:v1.21")
-      .withExposedPorts(1025, 8025);
+  static GenericContainer<?> mailpit =
+      new GenericContainer<>("axllent/mailpit:v1.21").withExposedPorts(1025, 8025);
 
   @DynamicPropertySource
   static void props(DynamicPropertyRegistry r) throws Exception {
@@ -87,14 +87,36 @@ class EmissaoEValidacaoIT {
 
   @Test
   void pagamentoDuplicadoEmiteUmaVezEValidacaoEhDeUsoUnico() throws Exception {
-    publicar(Topicos.INVENTARIO_CATALOGO, evento, "EventoPublicado", Map.of(
-        "eventoId", evento.toString(), "organizadorId", organizador.toString(),
-        "nome", "Festival Teste", "inicio", "2027-01-15T20:00:00Z", "localNome", "Arena",
-        "cidade", "Porto Alegre"));
-    publicar(Topicos.INVENTARIO_CATALOGO, evento, "OperadoresAtribuidos", Map.of(
-        "eventoId", evento.toString(), "organizadorId", organizador.toString(),
-        "nome", "Festival Teste",
-        "operadores", List.of(Map.of("id", operador.toString(), "nome", "Op"))));
+    publicar(
+        Topicos.INVENTARIO_CATALOGO,
+        evento,
+        "EventoPublicado",
+        Map.of(
+            "eventoId",
+            evento.toString(),
+            "organizadorId",
+            organizador.toString(),
+            "nome",
+            "Festival Teste",
+            "inicio",
+            "2027-01-15T20:00:00Z",
+            "localNome",
+            "Arena",
+            "cidade",
+            "Porto Alegre"));
+    publicar(
+        Topicos.INVENTARIO_CATALOGO,
+        evento,
+        "OperadoresAtribuidos",
+        Map.of(
+            "eventoId",
+            evento.toString(),
+            "organizadorId",
+            organizador.toString(),
+            "nome",
+            "Festival Teste",
+            "operadores",
+            List.of(Map.of("id", operador.toString(), "nome", "Op"))));
 
     Map<String, Object> dados = new LinkedHashMap<>();
     dados.put("pedidoId", pedido.toString());
@@ -102,58 +124,99 @@ class EmissaoEValidacaoIT {
     dados.put("eventoId", evento.toString());
     dados.put("titularNome", "Ana Compradora");
     dados.put("titularEmail", "ana@pulsepass.local");
-    dados.put("itens", List.of(
-        Map.of("itemPedidoId", UUID.randomUUID().toString(), "descricao", "Pista A - 1"),
-        Map.of("itemPedidoId", UUID.randomUUID().toString(), "descricao", "Pista A - 2")));
+    dados.put(
+        "itens",
+        List.of(
+            Map.of("itemPedidoId", UUID.randomUUID().toString(), "descricao", "Pista A - 1"),
+            Map.of("itemPedidoId", UUID.randomUUID().toString(), "descricao", "Pista A - 2")));
     UUID eventId = UUID.randomUUID();
     // Entrega "pelo menos uma vez": o mesmo evento chega duas vezes.
     publicar(Topicos.CHECKOUT_PEDIDOS, pedido, "PagamentoConfirmado", dados, eventId);
     publicar(Topicos.CHECKOUT_PEDIDOS, pedido, "PagamentoConfirmado", dados, eventId);
 
-    await().atMost(Duration.ofSeconds(60)).untilAsserted(() -> assertThat(jdbc.sql(
-        "SELECT count(*) FROM ingresso WHERE pedido_id = ? AND estado = 'EMITIDO'")
-        .param(pedido).query(Long.class).single()).isEqualTo(2L));
-    assertThat(jdbc.sql("SELECT count(*) FROM ingresso WHERE pedido_id = ?").param(pedido)
-        .query(Long.class).single()).isEqualTo(2L);
+    await()
+        .atMost(Duration.ofSeconds(60))
+        .untilAsserted(
+            () ->
+                assertThat(
+                        jdbc.sql(
+                                "SELECT count(*) FROM ingresso WHERE pedido_id = ? AND estado = 'EMITIDO'")
+                            .param(pedido)
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(2L));
+    assertThat(
+            jdbc.sql("SELECT count(*) FROM ingresso WHERE pedido_id = ?")
+                .param(pedido)
+                .query(Long.class)
+                .single())
+        .isEqualTo(2L);
 
     // Meus ingressos + PDF (US26)
-    String lista = mvc.perform(get("/ingressos").with(cliente(comprador)))
-        .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
-        .andReturn().getResponse().getContentAsString();
+    String lista =
+        mvc.perform(get("/ingressos").with(cliente(comprador)))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
     JsonNode primeiro = mapper.readTree(lista).get(0);
     String ingressoId = primeiro.get("id").asText();
     assertThat(primeiro.get("eventoNome").asText()).isEqualTo("Festival Teste");
-    byte[] pdf = mvc.perform(get("/ingressos/" + ingressoId + "/pdf").with(cliente(comprador)))
-        .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+    byte[] pdf =
+        mvc.perform(get("/ingressos/" + ingressoId + "/pdf").with(cliente(comprador)))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsByteArray();
     assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
     mvc.perform(get("/ingressos/" + ingressoId + "/pdf").with(cliente(UUID.randomUUID())))
         .andExpect(status().isForbidden());
 
     // E-mail com o PDF chegou ao SMTP (US27)
-    await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
-        assertThat(mensagensNoMailpit()).isGreaterThanOrEqualTo(2));
+    await()
+        .atMost(Duration.ofSeconds(30))
+        .untilAsserted(() -> assertThat(mensagensNoMailpit()).isGreaterThanOrEqualTo(2));
 
     // Portaria (US29): verde, depois amarelo; operador de fora recebe 403
-    String qr = jdbc.sql("SELECT assinatura_qr FROM ingresso WHERE id = ?").param(UUID.fromString(ingressoId))
-        .query(String.class).single();
+    String qr =
+        jdbc.sql("SELECT assinatura_qr FROM ingresso WHERE id = ?")
+            .param(UUID.fromString(ingressoId))
+            .query(String.class)
+            .single();
     String corpo = mapper.writeValueAsString(Map.of("eventoId", evento.toString(), "qr", qr));
-    mvc.perform(post("/validacoes").with(operador(operador))
-            .contentType(MediaType.APPLICATION_JSON).content(corpo))
-        .andExpect(status().isOk()).andExpect(jsonPath("$.resultado").value("LIBERADO"));
-    mvc.perform(post("/validacoes").with(operador(operador))
-            .contentType(MediaType.APPLICATION_JSON).content(corpo))
-        .andExpect(status().isOk()).andExpect(jsonPath("$.resultado").value("JA_UTILIZADO"));
-    mvc.perform(post("/validacoes").with(operador(UUID.randomUUID()))
-            .contentType(MediaType.APPLICATION_JSON).content(corpo))
+    mvc.perform(
+            post("/validacoes")
+                .with(operador(operador))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpo))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.resultado").value("LIBERADO"));
+    mvc.perform(
+            post("/validacoes")
+                .with(operador(operador))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpo))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.resultado").value("JA_UTILIZADO"));
+    mvc.perform(
+            post("/validacoes")
+                .with(operador(UUID.randomUUID()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpo))
         .andExpect(status().isForbidden());
 
     // QR adulterado: vermelho
     String adulterado = qr.substring(0, qr.length() - 4) + "AAAA";
-    mvc.perform(post("/validacoes").with(operador(operador))
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(mapper.writeValueAsString(Map.of("eventoId", evento.toString(),
-                "qr", adulterado))))
-        .andExpect(status().isOk()).andExpect(jsonPath("$.resultado").value("INVALIDO"));
+    mvc.perform(
+            post("/validacoes")
+                .with(operador(operador))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    mapper.writeValueAsString(
+                        Map.of("eventoId", evento.toString(), "qr", adulterado))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.resultado").value("INVALIDO"));
   }
 
   private void publicar(String topico, UUID agregado, String tipo, Map<String, Object> dados)
@@ -161,8 +224,9 @@ class EmissaoEValidacaoIT {
     publicar(topico, agregado, tipo, dados, UUID.randomUUID());
   }
 
-  private void publicar(String topico, UUID agregado, String tipo, Map<String, Object> dados,
-      UUID eventId) throws Exception {
+  private void publicar(
+      String topico, UUID agregado, String tipo, Map<String, Object> dados, UUID eventId)
+      throws Exception {
     Map<String, Object> env = new LinkedHashMap<>();
     env.put("eventId", eventId.toString());
     env.put("tipo", tipo);
@@ -177,19 +241,30 @@ class EmissaoEValidacaoIT {
   }
 
   private int mensagensNoMailpit() throws Exception {
-    HttpResponse<String> r = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(
-        "http://" + mailpit.getHost() + ":" + mailpit.getMappedPort(8025) + "/api/v1/messages"))
-        .build(), HttpResponse.BodyHandlers.ofString());
+    HttpResponse<String> r =
+        HttpClient.newHttpClient()
+            .send(
+                HttpRequest.newBuilder(
+                        URI.create(
+                            "http://"
+                                + mailpit.getHost()
+                                + ":"
+                                + mailpit.getMappedPort(8025)
+                                + "/api/v1/messages"))
+                    .build(),
+                HttpResponse.BodyHandlers.ofString());
     return mapper.readTree(r.body()).path("total").asInt();
   }
 
   private static JwtRequestPostProcessor cliente(UUID id) {
-    return jwt().jwt(j -> j.subject(id.toString()).claim("name", "Ana"))
+    return jwt()
+        .jwt(j -> j.subject(id.toString()).claim("name", "Ana"))
         .authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"));
   }
 
   private static JwtRequestPostProcessor operador(UUID id) {
-    return jwt().jwt(j -> j.subject(id.toString()))
+    return jwt()
+        .jwt(j -> j.subject(id.toString()))
         .authorities(new SimpleGrantedAuthority("ROLE_OPERADOR"));
   }
 }

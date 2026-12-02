@@ -39,16 +39,16 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 
 /**
- * Do Kafka até o navegador: eventos publicados no broker real chegam por STOMP ao mapa público e
- * só à fila pessoal do dono do pedido (US20, US28).
+ * Do Kafka até o navegador: eventos publicados no broker real chegam por STOMP ao mapa público e só
+ * à fila pessoal do dono do pedido (US20, US28).
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = "pulsepass.security.jwk-set-uri=http://localhost:1/certs")
 @Testcontainers
 class TempoRealIT {
 
-  @Container
-  @ServiceConnection
+  @Container @ServiceConnection
   static KafkaContainer kafka = new KafkaContainer("apache/kafka:3.8.0");
 
   /** Decodificador de teste: o token {@code user-<uuid>} vale como JWT daquele usuário. */
@@ -61,8 +61,12 @@ class TempoRealIT {
         if (!token.startsWith("user-")) {
           throw new BadJwtException("inválido");
         }
-        return Jwt.withTokenValue(token).header("alg", "none").subject(token.substring(5))
-            .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
+        return Jwt.withTokenValue(token)
+            .header("alg", "none")
+            .subject(token.substring(5))
+            .issuedAt(Instant.now())
+            .expiresAt(Instant.now().plusSeconds(300))
+            .build();
       };
     }
   }
@@ -91,8 +95,10 @@ class TempoRealIT {
     String assento = UUID.randomUUID().toString();
     Map<String, Object> primeira = null;
     for (int i = 0; i < 30 && primeira == null; i++) {
-      publicar(Topicos.INVENTARIO_RESERVAS, "ReservaCriada", Map.of("eventoId",
-          evento.toString(), "assentos", List.of(assento)));
+      publicar(
+          Topicos.INVENTARIO_RESERVAS,
+          "ReservaCriada",
+          Map.of("eventoId", evento.toString(), "assentos", List.of(assento)));
       primeira = mapa.poll(2, TimeUnit.SECONDS);
     }
     assertThat(primeira).isNotNull();
@@ -100,25 +106,45 @@ class TempoRealIT {
     assertThat(primeira.get("assentos")).isEqualTo(List.of(assento));
     mapa.clear();
 
-    publicar(Topicos.INVENTARIO_RESERVAS, "ReservaExpirada", Map.of("eventoId",
-        evento.toString(), "assentos", List.of(assento)));
+    publicar(
+        Topicos.INVENTARIO_RESERVAS,
+        "ReservaExpirada",
+        Map.of("eventoId", evento.toString(), "assentos", List.of(assento)));
     Map<String, Object> exp = mapa.poll(10, TimeUnit.SECONDS);
     assertThat(exp).isNotNull();
     assertThat(exp.get("estado")).isEqualTo("DISPONIVEL");
 
     UUID pedido = UUID.randomUUID();
-    publicar(Topicos.CHECKOUT_PEDIDOS, "PagamentoConfirmado", Map.of(
-        "pedidoId", pedido.toString(), "compradorId", comprador.toString(),
-        "eventoId", evento.toString(), "estado", "PAGO"));
+    publicar(
+        Topicos.CHECKOUT_PEDIDOS,
+        "PagamentoConfirmado",
+        Map.of(
+            "pedidoId",
+            pedido.toString(),
+            "compradorId",
+            comprador.toString(),
+            "eventoId",
+            evento.toString(),
+            "estado",
+            "PAGO"));
     Map<String, Object> aviso = doComprador.poll(10, TimeUnit.SECONDS);
     assertThat(aviso).isNotNull();
     assertThat(aviso.get("tipo")).isEqualTo("PagamentoConfirmado");
     assertThat(aviso.get("estado")).isEqualTo("PAGO");
     assertThat(deOutro.poll(2, TimeUnit.SECONDS)).isNull();
 
-    publicar(Topicos.INGRESSOS, "IngressoEmitido", Map.of("ingressoId",
-        UUID.randomUUID().toString(), "pedidoId", pedido.toString(), "titularId",
-        comprador.toString(), "eventoId", evento.toString()));
+    publicar(
+        Topicos.INGRESSOS,
+        "IngressoEmitido",
+        Map.of(
+            "ingressoId",
+            UUID.randomUUID().toString(),
+            "pedidoId",
+            pedido.toString(),
+            "titularId",
+            comprador.toString(),
+            "eventoId",
+            evento.toString()));
     Map<String, Object> ingresso = doComprador.poll(10, TimeUnit.SECONDS);
     assertThat(ingresso).isNotNull();
     assertThat(ingresso.get("tipo")).isEqualTo("IngressoEmitido");
@@ -136,8 +162,13 @@ class TempoRealIT {
     if (token != null) {
       cab.add("Authorization", "Bearer " + token);
     }
-    return cliente.connectAsync("ws://localhost:" + porta + "/ws", new WebSocketHttpHeaders(),
-        cab, new StompSessionHandlerAdapter() {}).get(5, TimeUnit.SECONDS);
+    return cliente
+        .connectAsync(
+            "ws://localhost:" + porta + "/ws",
+            new WebSocketHttpHeaders(),
+            cab,
+            new StompSessionHandlerAdapter() {})
+        .get(5, TimeUnit.SECONDS);
   }
 
   private static StompFrameHandler coletor(BlockingQueue<Map<String, Object>> fila) {

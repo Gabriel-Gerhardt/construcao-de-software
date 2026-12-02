@@ -24,17 +24,34 @@
 | `pacote-1/0X-*.md` | Documentos do Pacote 1 já produzidos; preservar como referência |
 | `pacote-2/PLANO-PACOTE-2.md` | Plano, fontes verificadas, ordem de execução e critérios de pronto do Pacote 2 |
 | `pacote-2/PROMPT-INICIAL.md` | Prompt para executar o Pacote 2 no Claude Code |
+| `services/`, `frontend/`, `infra/`, `docker-compose.yml` | Produto (9 serviços, SPA, ambiente completo) |
+| `pacote-4/` | Entrega do Pacote 4: registro, guia de execução, verificação, `documentacao/` (Pacotes 1 e 2 atualizados) e PDF |
 
-## Tarefa atual: PACOTE 2 — prazo 04/11/2026 23:59
-Prazo conferido no Moodle em 04/11/2026: https://moodle.pucrs.br/mod/assign/view.php?id=3923525.
-Leia `pacote-2/PLANO-PACOTE-2.md` e execute as etapas para produzir os cinco documentos de arquitetura/infraestrutura, a revisão e `pacote-2/Pacote2_Grupo9.pdf`.
-O Pacote 1 já possui documentos, mockups e PDF; preserve `pacote-1/` e use suas decisões como referência. A tarefa atual é a entrega documental do Pacote 2; não confundir com implementação completa dos Pacotes 3/4. O plano registra separadamente o compromisso de scaffold/Compose/CI da iteração 2.
-Diagramas em Mermaid renderizados no PDF. Diferencie exigência oficial, decisão já registrada e proposta para revisão. Não alegue execução de testes, CI, infraestrutura ou aprovação sem evidência. Não submeta ao Moodle automaticamente.
+## Tarefa atual: PACOTE 4 (Produto Completo), prazo 02/12/2026
+Entregáveis do enunciado:
+- link do repositório com o produto completo;
+- documentação dos Pacotes 1 e 2 atualizada (em `pacote-4/documentacao/`).
+
+Evidências em `pacote-4/03-verificacao-entrega.md`.
+
+Pendências que dependem do grupo (ver `pacote-4/documentacao/pacote-2/05-processo-gcs.md`, seção 5.8):
+- integrar esta linha com `origin/develop` (checkpoint do Pacote 3) por PR com revisão humana;
+- ativar a proteção de branch;
+- criar as tags de baseline.
+
+Preserve `pacote-1/` e `pacote-2/` como entregues. Não alegue execução de testes, CI, infraestrutura ou aprovação sem evidência. Não submeta ao Moodle automaticamente.
 
 ## Como trabalhar (o próprio processo SDD do grupo)
 1. Antes de escrever um entregável, releia o trecho relevante do enunciado (início do contexto) e os critérios de pronto do plano (fim do contexto).
 2. Escreva um entregável por vez; não tente fazer tudo num passo só.
 3. Ao terminar cada um, faça uma verificação adversarial: compare item a item com a tabela "Pronto quando…" do plano e com a lista de requisitos do domínio acima, e liste o que falta antes de seguir.
+
+## Critérios de verificação do Pacote 4
+- [x] Cinco módulos e quatro perfis implementados; os requisitos de domínio acima têm evidência (`pacote-4/03-verificacao-entrega.md`, seção 3.4).
+- [x] `mvn verify` com o *gate* de cobertura de domínio ≥ 70%; Spotless, Checkstyle e ESLint limpos.
+- [x] Testes de integração com Testcontainers reais; Compose completo e smoke ponta a ponta executados.
+- [ ] CI executada no GitHub (workflows versionados, ainda sem execução registrada).
+- [ ] Integração com `develop`, proteção de branch e tags (decisão do grupo).
 
 ## Critérios de verificação do Pacote 2
 - [ ] C4 C1/C2/C3, dados conceituais, Kafka, pipeline e GCS completos.

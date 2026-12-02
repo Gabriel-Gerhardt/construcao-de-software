@@ -28,8 +28,8 @@ public class GerenciarEvento {
   private final CatalogoCache cache;
   private final Clock clock;
 
-  public GerenciarEvento(InventarioRepositorio repo, OutboxWriter outbox, CatalogoCache cache,
-      Clock clock) {
+  public GerenciarEvento(
+      InventarioRepositorio repo, OutboxWriter outbox, CatalogoCache cache, Clock clock) {
     this.repo = repo;
     this.outbox = outbox;
     this.cache = cache;
@@ -59,27 +59,51 @@ public class GerenciarEvento {
   }
 
   @Transactional
-  public UUID adicionarSetor(UUID eventoId, UUID organizadorId, String nome, Setor.Tipo tipo,
-      int fileiras, int assentosPorFileira, int capacidade) {
+  public UUID adicionarSetor(
+      UUID eventoId,
+      UUID organizadorId,
+      String nome,
+      Setor.Tipo tipo,
+      int fileiras,
+      int assentosPorFileira,
+      int capacidade) {
     Evento e = exigirDono(eventoId, organizadorId);
     e.exigirEditavel();
-    Setor setor = new Setor(UuidV7.gerar(clock), eventoId, nome, tipo, fileiras,
-        assentosPorFileira, capacidade);
+    Setor setor =
+        new Setor(
+            UuidV7.gerar(clock), eventoId, nome, tipo, fileiras, assentosPorFileira, capacidade);
     repo.inserirSetor(setor, setor.gerarLugares(() -> UuidV7.gerar(clock)));
     return setor.id();
   }
 
   @Transactional
-  public UUID adicionarLote(UUID eventoId, UUID organizadorId, UUID setorId, String nome,
-      long precoCentavos, int quantidade, Instant vendeDe, Instant vendeAte) {
+  public UUID adicionarLote(
+      UUID eventoId,
+      UUID organizadorId,
+      UUID setorId,
+      String nome,
+      long precoCentavos,
+      int quantidade,
+      Instant vendeDe,
+      Instant vendeAte) {
     Evento e = exigirDono(eventoId, organizadorId);
-    Setor setor = repo.setor(setorId).filter(s -> s.eventoId().equals(eventoId))
-        .orElseThrow(() -> ApiException.naoEncontrado("Setor"));
+    Setor setor =
+        repo.setor(setorId)
+            .filter(s -> s.eventoId().equals(eventoId))
+            .orElseThrow(() -> ApiException.naoEncontrado("Setor"));
     if (quantidade > setor.capacidade()) {
       throw new IllegalArgumentException("quantidade do lote maior que a capacidade do setor");
     }
-    Lote lote = Lote.novo(UuidV7.gerar(clock), setorId, nome, precoCentavos, quantidade, vendeDe,
-        vendeAte, e.inicio());
+    Lote lote =
+        Lote.novo(
+            UuidV7.gerar(clock),
+            setorId,
+            nome,
+            precoCentavos,
+            quantidade,
+            vendeDe,
+            vendeAte,
+            e.inicio());
     repo.inserirLote(lote, eventoId);
     invalidarCatalogo();
     return lote.id();
@@ -123,8 +147,8 @@ public class GerenciarEvento {
   }
 
   private Evento exigirDono(UUID eventoId, UUID organizadorId) {
-    Evento e = repo.carregarEvento(eventoId)
-        .orElseThrow(() -> ApiException.naoEncontrado("Evento"));
+    Evento e =
+        repo.carregarEvento(eventoId).orElseThrow(() -> ApiException.naoEncontrado("Evento"));
     if (!e.pertenceA(organizadorId)) {
       // RNF20: organizador só acessa os próprios eventos
       throw ApiException.proibido("Evento pertence a outro organizador");
